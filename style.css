@@ -168,11 +168,11 @@ h1 {
   height: 60.666667%;
 }
 .glass img:not([src]), .glass.rendered img, .glass:not(.rendered) canvas { visibility: hidden }
-/* Forty design pixels of clearance for glass displaced past either edge. */
+/* Clearance for the whole strip to flow past the pointer on either side. */
 #ribbon {
-  inset: -2.5cqw;
-  width: calc(100% + 5cqw);
-  height: calc(100% + 5cqw);
+  inset: -5.75cqw;
+  width: calc(100% + 11.5cqw);
+  height: calc(100% + 11.5cqw);
 }
 .glass.rendered + .trace > use { display: none }
 .poster.over-glass { cursor: crosshair }
