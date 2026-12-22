@@ -313,7 +313,6 @@
 
   function trackPointer(spine) {
     const poster = canvas.closest('.poster');
-    const dialog = document.querySelector('dialog');
     const history = [];
     const trail = new Float32Array(30);
     const lifetime = 520;
@@ -324,7 +323,7 @@
       poster.classList.remove('over-glass');
     }
     function move(event) {
-      if (motion.matches || dialog.open || event.target.closest?.('button')) {
+      if (motion.matches || event.target.closest?.('button')) {
         clear();
         return;
       }
@@ -354,7 +353,6 @@
     document.documentElement.addEventListener('pointerleave',clear);
 
     return now => {
-      if (dialog.open) clear();
       while (history.length>1 && history[0].time < now-lifetime) history.shift();
       const last = history.at(-1);
       if (!last || (!pointer && now-last.time >= lifetime)) return null;
@@ -501,9 +499,14 @@
       canvas.parentElement.classList.add('rendered');
       frame = requestAnimationFrame(render);
     }
+    let visible = true;
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }).observe(canvas);
     function update() {
       cancelAnimationFrame(frame);
-      if (motion.matches || document.hidden || gl.isContextLost()) {
+      if (motion.matches || document.hidden || !visible || gl.isContextLost()) {
         canvas.parentElement.classList.remove('rendered');
         star.style.removeProperty('opacity');
       } else {

@@ -7,12 +7,14 @@
   <title>CYLUS 2025 — IEEE</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="guide.css">
   <script src="assets/glass.js" defer></script>
   <script src="loop.js" defer></script>
   <script src="main.js" defer></script>
 </head>
 <body>
-  <main class="landing" id="home">
+  <main>
+  <div class="landing" id="home">
     <div class="contour top" aria-hidden="true"></div>
     <div class="contour bottom" aria-hidden="true"></div>
     <div class="slash left" aria-hidden="true"></div>
@@ -160,15 +162,96 @@
       <div class="copyright">© IEEE <em>—</em> Technical Talks / Engineering</div>
       <div class="code"><i class="barcode"></i>CYLUS-2025-01</div>
     </footer>
-  </main>
-
-  <dialog aria-labelledby="panel-title">
-    <div class="panel-bar">
-      <span>IEEE &nbsp; / &nbsp; CYLUS 2025</span>
-      <button type="button" class="close" aria-label="Close" autofocus>×</button>
+  </div>
+  <div class="guide">
+    <div class="indexbar" role="navigation" aria-label="Event guide">
+      <a class="mini" href="#home">CYLUS</a>
+      <button aria-expanded="false" aria-controls="guide-links">Menu</button>
+      <div id="guide-links"><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#tracks">Workshops</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
+      <a class="passlink" href="#tickets">Tickets ↗</a>
     </div>
-    <h2 id="panel-title"></h2>
-    <div class="panel-content"></div>
-  </dialog>
+    <section id="about" class="sheet">
+      <div class="label">01 / About the event</div>
+      <div class="split">
+        <h2>Inside<br>CYLUS<span>.</span></h2>
+        <div><p class="lead">How much can you fit into two days with a group of engineers?</p>
+          <p>At CYLUS, a question from a technical talk can turn into a workshop project. The people you meet at the first session might be the ones who crack the last clue with you on the treasure hunt.</p>
+          <a href="#schedule">Explore the program ↓</a>
+        </div>
+      </div>
+    </section>
+    <section id="events" class="sheet">
+      <div class="label">02 / Featured events</div>
+      <div class="split">
+        <figure><svg viewBox="0 0 500 340" aria-hidden="true"></svg><figcaption>Fig. <span id="fig">01</span> &nbsp; / &nbsp; CYLUS &nbsp; +</figcaption></figure>
+        <div class="eventlist">
+          <details id="talks" name="events" open><summary>Technical talks</summary><p>Hear how engineers choose their tools, work through failed attempts and decide when a project is ready to ship. Bring a question for the speakers.</p><a href="#speakers">Guest sessions ↘</a></details>
+          <details id="trek" name="events"><summary>Trekking</summary><p>Trade the workshop table for a walk in the hills. Get to know students from other teams along the trail.</p><a href="#field">Trail guide ↘</a></details>
+          <details id="hunt" name="events"><summary>Treasure hunt</summary><p>Split the clues among teammates and compare answers to find the next checkpoint. Team sizes and the starting point will follow with the final schedule.</p></details>
+          <details id="prom" name="events"><summary>Prom night</summary><p>Meet back on the dance floor for music and a final evening with the people you met at CYLUS. Dress code and entry details will follow.</p></details>
+        </div>
+      </div>
+    </section>
+    <section id="schedule" class="sheet dark">
+      <div class="label">03 / Proposed itinerary</div>
+      <div class="split">
+        <div><h2>Program<span>.</span></h2>
+          <p>Choose a day to see the plan. Dates and session times are still being confirmed.</p>
+          <div class="days" role="group" aria-label="Program day"><button aria-pressed="true" aria-controls="day1">Day 01</button><button aria-pressed="false" aria-controls="day2">Day 02</button></div>
+        </div>
+        <div aria-live="polite">
+          <ol id="day1">
+            <li><small>Afternoon</small>Arrival &amp; check-in</li>
+            <li><small>Opening</small>Welcome from IEEE</li>
+            <li><small>Evening</small><a href="#speakers">Guest technical talk ↗</a></li>
+            <li><small>Social</small>Dinner &amp; team introductions</li>
+            <li><small>Night</small>Live music</li>
+          </ol>
+          <ol id="day2" hidden>
+            <li><small>Morning</small><a href="#tracks">Parallel workshops ↗</a></li>
+            <li><small>Midmorning</small>Panel discussion</li>
+            <li><small>Before lunch</small><a href="#hunt">Treasure hunt ↗</a></li>
+            <li><small>Afternoon</small><a href="#field">Group trek ↗</a></li>
+            <li><small>Evening</small>Campfire &amp; dinner</li>
+            <li><small>Finale</small><a href="#prom">Prom night ↗</a></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+    <section id="tracks" class="sheet">
+      <div class="label">04 / Proposed workshop tracks</div>
+      <h2>Workshops<span>.</span></h2>
+      <p>The plan includes three parallel sessions. Open a track to see what you’d build.</p>
+      <div class="tracks">
+        <details><summary><svg viewBox="0 0 500 340" aria-hidden="true"></svg>Python &amp; data</summary><p>Take a messy dataset, clean it in a Python notebook and turn one pattern into a chart you can explain. Some familiarity with Python will help.</p></details>
+        <details><summary><svg viewBox="0 0 500 340" aria-hidden="true"></svg>Machine learning</summary><p>Train a small classifier, test it against examples it hasn’t seen and find out why some predictions go wrong. Bring a laptop for the exercises.</p></details>
+        <details><summary><svg viewBox="0 0 500 340" aria-hidden="true"></svg>GitHub × AI</summary><p>Pair up to take an issue from first commit to pull request. Use an AI assistant to suggest a change, then review the diff and test the result together.</p></details>
+      </div>
+    </section>
+    <section id="speakers" class="sheet split">
+      <div><div class="label">05 / Guest sessions</div><h2>Speakers<span>.</span></h2></div>
+      <div><p class="lead">Who’s joining us?</p><p>The program includes a guest talk, workshop mentors and a panel discussion. Speaker names, affiliations and session topics will appear here as guests confirm.</p>
+      <a href="mailto:ieeesb@vjec.ac.in?subject=CYLUS%20speaker%20proposal">Propose a talk ↗</a></div>
+    </section>
+    <section id="field" class="sheet">
+      <div class="label">06 / Field guide</div>
+      <h2>The trek<span>.</span></h2>
+      <p>The plan for day two takes us into the hills for a group trek and back for a campfire. The route, distance, transport and meeting point will be confirmed before registration.</p>
+      <details><summary>What to pack</summary><p>Start with walking shoes, a refillable water bottle and a light rain jacket. Check the final trail briefing for any additional gear.</p></details>
+      <svg id="ridge" viewBox="0 0 1200 300" aria-hidden="true"></svg>
+    </section>
+    <section id="tickets" class="sheet split">
+      <div><div class="label">07 / Registration</div><h2>Tickets<span>.</span></h2>
+      <p>Registration hasn’t opened yet. Pass prices, inclusions and the booking link will be published here.</p></div>
+      <div class="stub"><div>CYLUS <small>IEEE &nbsp; / &nbsp; Admission</small></div>
+      <div>IEEE member <b>TBA</b></div><div>Non-member <b>TBA</b></div>
+      <a href="mailto:ieeesb@vjec.ac.in?subject=CYLUS%20ticket%20enquiry">Ask about tickets ↗</a></div>
+    </section>
+    <section id="contact" class="sheet dark"><div class="label">08 / Contact</div>
+      <div class="split"><h2>Get in touch<span>.</span></h2><div><a href="mailto:ieeesb@vjec.ac.in">ieeesb@vjec.ac.in ↗</a><p>IEEE Student Branch VJEC<br>Vimal Jyothi Engineering College<br>Chemperi, Kannur, Kerala</p></div></div>
+      <div class="endline"><span>© IEEE SB VJEC</span><a href="#home">Back to top ↑</a></div>
+    </section>
+  </div>
+  </main>
 </body>
 </html>

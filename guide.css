@@ -1,0 +1,90 @@
+html { scroll-padding-top: 62px }
+@media (prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth } }
+.guide { background:var(--paper); font:500 13px/1.45 var(--mono); --gutter:max(6vw, (100vw - 1320px)/2) }
+.guide a { color:inherit; text-decoration:none }
+.guide a:hover, .guide summary:hover { color:var(--red) }
+.indexbar,.indexbar div,.endline,.stub div,.guide summary { display:flex; align-items:center; justify-content:space-between }
+.indexbar { background:#09090b; color:#fff; height:62px; position:sticky; top:0; z-index:4; gap:3vw; padding:0 3vw; border-bottom:1px solid #444 }
+.indexbar div { gap:2.7vw }
+.indexbar button { display:none }
+.indexbar a { white-space:nowrap; padding:12px 0; font-size:clamp(11px,.9vw,14px) }
+.indexbar .mini { font:30px/1 Cylus,var(--sans) }
+.indexbar .passlink { background:var(--red); padding:10px 18px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px) }
+.indexbar .passlink:hover { color:black;background:white }
+.sheet { padding:clamp(55px,7vw,120px) var(--gutter); border-top:1px solid #152c5840 }
+.split { display:grid; grid-template-columns: .95fr 1.05fr; align-items:center; gap:6vw }
+.label, figcaption, .guide small, .endline { font:500 12px/1.45 var(--mono); letter-spacing:.09em; color:var(--blue) }
+.label { display:flex; gap:16px; align-items:center; margin-bottom:34px }
+.label::before { content:''; width:36px; height:11px; background:linear-gradient(120deg,black 22%,transparent 22% 29%,black 29% 52%,transparent 52% 59%,var(--red) 59%); transform:skew(-18deg) }
+.label::after { content:'+'; flex:1; color:inherit; text-align:right; background:linear-gradient(currentColor,currentColor) left center/calc(100% - 16px) 1px no-repeat; opacity:.46 }
+.sheet h2 { font:900 clamp(42px,6.1vw,96px)/.92 var(--sans); letter-spacing:-.067em; transform:skew(-10deg); padding-left:.05em }
+.sheet h2 span,summary::after { color:var(--red) }
+#about { background:url(assets/contours.svg) left top/49% auto no-repeat }
+#about h2 { font-size:clamp(74px,11vw,175px) }
+.sheet p { font:450 clamp(16px,1.24vw,20px)/1.6 var(--sans); max-width:56ch; text-transform:none; margin:22px 0 0 }
+.sheet .lead { font:740 clamp(24px,2.4vw,38px)/1.14 var(--sans); letter-spacing:-.04em; margin:0 }
+.sheet p+a { display:inline-block; color:var(--blue); margin-top:26px; padding-bottom:5px; border-bottom:2px solid var(--red) }
+figure,.tracks svg { background:linear-gradient(#062c7c0e 1px,transparent 1px),linear-gradient(90deg,#062c7c0e 1px,transparent 1px); background-size:33px 33px }
+figure { position:relative; margin:0; border:1px solid #15397542 }
+.guide svg { width:100%; display:block }
+figcaption { position:absolute; left:10px; bottom:10px; background:var(--paper); padding:4px }
+.eventlist, .tracks { counter-reset:event }
+.guide details { border-top:1px solid #09276669; counter-increment:event }
+.guide details[open] { padding-bottom:24px }
+.guide summary { font:800 clamp(20px,2.3vw,36px)/1.1 var(--sans); letter-spacing:-.045em; padding:23px 0; gap:14px; cursor:pointer; list-style:none }
+summary::-webkit-details-marker { display:none }
+.eventlist summary::before { content:counter(event,decimal-leading-zero) " /"; color:var(--red); font:500 14px var(--mono) }
+summary::after { content:'+'; margin-left:auto; font:400 25px var(--mono) }
+details[open] summary::after { content:'−' }
+.guide details p { margin:0; font-size:16px; max-width:54ch }
+.dark { background:#0c0d10; color:var(--paper) }
+.dark .label,.dark small,.dark .endline { color:#c3cce2 }
+.dark .label::before { background:repeating-linear-gradient(120deg,white 0 6px,transparent 6px 9px) }
+.dark p { color:#ced0d5; max-width:39ch }
+.days { display:flex; margin-top:30px }
+.days button { padding:15px 28px; border:1px solid #626369 }
+.days [aria-pressed=true] { background:#db0000; border-color:#db0000 }
+.days button:hover { border-color:white }
+.guide ol { margin:0; padding:0; min-height:396px }
+.guide li { display:grid; grid-template-columns:30% 1fr; align-items:center; min-height:66px; border-bottom:1px solid #ffffff47; font:680 clamp(16px,1.36vw,22px) var(--sans); text-transform:none }
+.guide li small { text-transform:uppercase; font-size:11px }
+.tracks { display:grid; grid-template-columns:repeat(3,1fr); gap:2vw; margin-top:44px }
+.tracks summary { flex-wrap:wrap; font-size:clamp(17px,1.65vw,26px); padding-top:0; gap:8px }
+.tracks svg { margin-bottom:14px; border-bottom:1px solid #09276669 }
+.tracks summary:hover svg { color:var(--blue) }
+#speakers { background:url(assets/terrain.svg) left bottom/38% auto no-repeat }
+#field { padding-bottom:0; position:relative; isolation:isolate; overflow:hidden }
+#field details { margin-top:28px; max-width:520px }
+#field summary { font-size:20px }
+#ridge { width:110%; margin:-2% -5% 0; position:relative; z-index:-1 }
+.stub { padding:clamp(22px,3vw,46px); background:#fffdf8; border:1px solid; box-shadow:7px 7px #050507; transform:rotate(-2deg) }
+.stub div { padding:16px 0; border-bottom:1px dashed #555; font-size:clamp(14px,1.35vw,20px) }
+.stub div:first-child { font:clamp(30px,4vw,60px) Cylus,var(--sans); padding-top:0; border-bottom:2px solid }
+.stub b { color:var(--red) }
+.stub a { margin-top:24px; background:var(--red); display:block; padding:16px; color:white; text-align:center }
+.stub a:hover { background:black; color:white }
+#contact { padding-bottom:30px }
+#contact .split a { font:650 clamp(21px,2.4vw,38px) var(--sans); text-transform:none }
+.endline { margin-top:74px; padding-top:20px; border-top:1px solid #ffffff50 }
+@media(max-width:850px){
+  .split,.tracks { grid-template-columns:1fr; gap:32px }
+  .indexbar button { display:block; padding:12px; font-size:12px }
+  .indexbar button::after { content:' +'; color:#ff4141 }
+  .indexbar button[aria-expanded=true]::after { content:' −' }
+  .indexbar div { position:absolute; background:#09090b; top:100%; left:0; width:100%; padding:12px 6vw 22px; display:grid; grid-template-columns:1fr 1fr; gap:0 24px }
+  .indexbar div a { border-top:1px solid #444; font-size:13px }
+  .indexbar button[aria-expanded=false]+div { display:none }
+  .indexbar .mini { font-size:22px }
+  .indexbar .passlink { padding:10px }
+  .sheet h2 { font-size:clamp(38px,11vw,78px) }
+  .guide ol { min-height:0 }
+  .guide li { grid-template-columns:34% 1fr }
+  .guide li small { font-size:10px }
+  figure { max-width:420px; margin:auto; width:100% }
+  .tracks summary { font-size:21px }
+  .tracks svg { max-height:215px }
+  #ridge { margin-top:20px; width:175%; margin-left:-43% }
+  .label,.stub small,.endline { font-size:10px }
+  .eventlist summary::before { font-size:11px }
+  .guide summary { gap:9px }
+}
