@@ -88,7 +88,8 @@ header {
   padding-right: 2.6rem;
 }
 .ieee img { width: 3.8rem; margin: 0 .22rem 0 0 }
-.presenter > span { margin-left: 2.5rem; font-size: 1.45rem; font-weight: 600; letter-spacing: .023em }
+.branch { display: flex; align-items: center; margin-left: 2.1rem; gap: 1.1rem; color: #104b95; font-size: 1.7rem; font-weight: 780; white-space: nowrap }
+.branch img { width: 4.55rem; height: 4.55rem }
 nav {
   position: absolute;
   left: 50.34%;
@@ -389,7 +390,7 @@ footer i { color: #be0708; font-style: normal }
   .presenter, .tickets, .date, .venue { transform: none }
   .presenter { height: 5.95rem }
   .ieee { padding-right: 1.25rem }
-  .presenter > span { font-size: 1.38rem; margin-left: 1.1rem }
+  .branch { font-size: 1.68rem; margin-left: 1.1rem; gap: .8rem }
   .tickets { font-size: 2.06rem; width: 23rem; height: 5.95rem; gap: 1.4rem }
   .tickets svg { width: 2.35rem }
   .system-id { font-size: 1.25rem }
