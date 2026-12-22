@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="red" x1="0" x2=".8" y1="1" y2="0">
+      <stop stop-color="#e60000"/><stop offset=".6" stop-color="#dc0000"/><stop offset="1" stop-color="#e20200"/>
+    </linearGradient>
+    <pattern id="specks" patternUnits="userSpaceOnUse" width="5.2" height="5.2">
+      <circle cx="2" cy="2" r=".74" fill="#c23028"/>
+    </pattern>
+    <pattern id="coarse" patternUnits="userSpaceOnUse" width="5.2" height="5.2">
+      <circle cx="2" cy="2" r="1.65" fill="#c60000"/>
+    </pattern>
+    <radialGradient id="soft">
+      <stop offset=".34" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="screen">
+      <ellipse cx="1182" cy="737" rx="148" ry="44" transform="rotate(-22 1182 737)" fill="url(#soft)"/>
+    </mask>
+  </defs>
+  <g fill="url(#red)">
+    <path d="m316 284 106-6-66 6-34 19zm142 8 91-22-42 13zM197 437l69-46-10 17zM186 598l23-18 1 7z"/>
+    <path d="m205 602 103-247 155-6-9 27-84 3-75 178 106-44 72.5-3.5-41 86.4-110 24-43 6.5 119-10.3-37.5 13.4 3 2.5-19 9-117 6.8-21-35-12.2 6.1z"/>
+    <path d="m428 391 76 4-73 22zm-133 270 104-44-32 14zm217-200 24-51 1 30zM633 297l68-4.6 126-22.4-54 22.4-143 76.3z"/>
+    <path d="M500 593 591 517 649 399 788.5 291l15.5 4-159.4 190.5-52.1 106.6-47.5 17.4-4.3-2.8z"/>
+    <path d="m313 635 163-52-96 37zm-19 30 108-49-21 12z"/>
+    <path d="m541 628 94-4.8 20-39.1-27 4.8 56-14.4L807 313.8l76.6-3.2-61 123.3-17.1 6.4 15-1.6-53.7 117.2 103-1.7 19.9 42.7-99-3.7-39 25.3z"/>
+    <path d="m837 542 39-21.5-4.3 6.5zm9 50 108-67 62 44-83 39.8-119 13.6zm123 29 87-48 197-8-40 34.7-133 5.6z"/>
+    <path d="m1136 438.5 144-36-32 68-86 3.3zm135.6-60.2 106.5-67.5 109.3-31.1L1330 376z"/>
+    <path d="m1343 796-3 1zm-228-10 79-68 67-43-19 25 11-3-13 17 5.5.4-36 19-8 11-39 20z"/>
+  </g>
+  <path fill="#090708" d="m1056 784 114-95 83-34-76 68 10-4-40 31 19-11-43 43z"/>
+  <path fill="#b40200" d="m1118 783 67-67-21 30z"/>
+  <path fill="#ba0000" d="m1088 814 87-69-44 32zm-14-41 80-39-15 12z"/>
+  <g mask="url(#screen)">
+    <path fill="url(#specks)" d="M1030 663h290v157h-290z"/>
+    <path fill="url(#coarse)" d="m1125 813 66-103 97-28-67 74z"/>
+  </g>
+  <path fill="#070508" d="m245 686 305-108-38 18zM502 631l90-38-17 35z"/>
+  <path fill="#bc0907" d="m244 688 151-59-19 9zm249-80 66-26-15 8zm63-7 127-9-35 4z"/>
+</svg>

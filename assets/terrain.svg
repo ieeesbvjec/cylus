@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 380" fill="none" stroke="#576179" stroke-width=".68" opacity=".31">
+ <defs>
+   <path id="ridge" d="M-50 146Q16 88 115 113C183 130 169 166 230 169S274 235 353 259S484 327 507 451"/>
+   <path id="hill" d="M-35 215Q12 111 104 142C178 164 156 191 236 190C293 190 271 246 342 269S447 359 478 434"/>
+   <path id="fold" d="M-41 283Q20 127 128 193C217 251 209 175 274 251S379 276 409 417"/>
+   <path id="rim" d="M-32 308C29 203 63 187 128 211S202 221 236 236C280 256 267 280 327 301S374 395 377 430"/>
+ </defs>
+ <use href="#ridge"/><use href="#ridge" transform="translate(-5 10)"/><use href="#ridge" transform="translate(-18 14)"/>
+ <use href="#hill"/><use href="#hill" transform="translate(-8 6)"/><use href="#hill" transform="translate(-18 10)"/>
+ <use href="#hill" transform="translate(-29 15)"/><use href="#hill" transform="translate(-32 24)"/>
+ <use href="#fold"/><use href="#fold" transform="translate(-12 7)"/><use href="#fold" transform="translate(-22 8)"/>
+ <use href="#rim"/><use href="#rim" transform="translate(-9 9)"/><use href="#rim" transform="translate(-17 14)"/>
+ <use href="#rim" transform="translate(-28 18)"/><use href="#rim" transform="translate(-34 24)"/>
+</svg>
