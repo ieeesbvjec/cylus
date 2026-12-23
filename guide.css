@@ -66,16 +66,41 @@ details[open] summary::after { content:'−' }
 #contact { padding-bottom:30px }
 #contact .split a { font:650 clamp(21px,2.4vw,38px) var(--sans); text-transform:none }
 .endline { margin-top:74px; padding-top:20px; border-top:1px solid #ffffff50 }
-@media(max-width:850px){
-  .split,.tracks { grid-template-columns:1fr; gap:32px }
-  .indexbar button { display:block; padding:12px; font-size:12px }
-  .indexbar button::after { content:' +'; color:#ff4141 }
-  .indexbar button[aria-expanded=true]::after { content:' −' }
+.hamburger,.compact-link { display:none }
+@media (max-width:1024px), (orientation:portrait) {
+  header { align-items:center; gap:clamp(6px,2vw,16px); left:4%; right:4% }
+  header .presenter { transform:none; height:auto; font-size:clamp(4px,1.24vw,8px) }
+  header .ieee { font-size:3.76em; line-height:1.1; padding-right:.32em; border-width:1px }
+  header .ieee img { width:1em; margin-right:.06em }
+  header .branch { font-size:1.9em; margin-left:.55em; gap:.38em }
+  header .branch img { width:2.45em; height:2.45em }
+  .ticket-wrap { margin-left:auto }
+  .system-id { display:none }
+  header .tickets { transform:none; width:clamp(92px,27vw,155px); height:40px; font-size:clamp(10px,2.75vw,15px); gap:.45em }
+  header .tickets svg { width:1.1em }
+  .hamburger,.indexbar .hamburger { display:grid; place-items:center; order:3; flex:0 0 44px; height:44px; color:white; background:#09090b }
+  .hamburger span,.hamburger span::before,.hamburger span::after { display:block; width:22px; height:2px; background:currentColor; transition:transform .2s, background-color .2s }
+  .hamburger span { position:relative }
+  .hamburger span::before,.hamburger span::after { content:""; position:absolute; transform:translateY(-7px) }
+  .hamburger span::after { transform:translateY(7px) }
+  .hamburger[aria-expanded=true] span { background:transparent }
+  .hamburger[aria-expanded=true] span::before { transform:rotate(45deg) }
+  .hamburger[aria-expanded=true] span::after { transform:rotate(-45deg) }
+  .hamburger[aria-expanded=true] { background:var(--red) }
+  .hamburger[aria-expanded=false]+nav, .indicator { display:none }
+  #main-links { top:calc(100% + 8px); left:auto; right:0; width:min(100%,390px); height:auto; max-height:calc(94svh - 64px); overflow:auto; transform:none; background:#09090b; color:white; display:grid; grid-template-columns:1fr 1fr; padding:12px 20px 20px; column-gap:16px; border-top:3px solid var(--red); clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%) }
+  .hamburger[aria-expanded=false]+#main-links { display:none }
+  #main-links button { display:block; text-align:left; height:48px; font:600 13px var(--mono); border-bottom:1px solid #ffffff45 }
+  #main-links button:focus-visible,.hamburger:focus-visible { outline:2px solid var(--red); outline-offset:1px }
+  .indexbar .passlink { margin-left:auto }
   .indexbar div { position:absolute; background:#09090b; top:100%; left:0; width:100%; padding:12px 6vw 22px; display:grid; grid-template-columns:1fr 1fr; gap:0 24px }
   .indexbar div a { border-top:1px solid #444; font-size:13px }
   .indexbar button[aria-expanded=false]+div { display:none }
   .indexbar .mini { font-size:22px }
   .indexbar .passlink { padding:10px }
+}
+@media(max-width:850px){
+  .split,.tracks { grid-template-columns:1fr; gap:32px }
   .sheet h2 { font-size:clamp(38px,11vw,78px) }
   .guide ol { min-height:0 }
   .guide li { grid-template-columns:34% 1fr }

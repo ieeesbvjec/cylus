@@ -39,16 +39,25 @@ function showEvent() {
 window.addEventListener('hashchange',showEvent);
 showEvent();
 
-const bar = document.querySelector('.indexbar');
-const menu = bar.querySelector('button');
-const setMenu = open => menu.setAttribute('aria-expanded',String(open));
-menu.onclick = () => setMenu(menu.getAttribute('aria-expanded') !== 'true');
-document.addEventListener('click', e => {
-  if (e.target !== menu) setMenu(false);
-});
-bar.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { setMenu(false); menu.focus() }
-});
+const compact = matchMedia('(max-width: 1024px), (orientation: portrait)');
+for (const toggle of document.querySelectorAll('.hamburger')) {
+  const links = document.getElementById(toggle.getAttribute('aria-controls'));
+  const close = () => toggle.setAttribute('aria-expanded','false');
+  toggle.onclick = () => toggle.setAttribute('aria-expanded',toggle.getAttribute('aria-expanded') !== 'true');
+  document.addEventListener('click', e => {
+    if (!toggle.contains(e.target)) close();
+  });
+  document.addEventListener('focusin', e => {
+    if (!toggle.contains(e.target) && !links.contains(e.target)) close();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      close();
+      toggle.focus();
+    }
+  });
+  compact.addEventListener('change',close);
+}
 
 const days = document.querySelectorAll('.days button');
 for (const day of days) day.onclick = () => {

@@ -25,11 +25,15 @@
         <div class="ieee"><img src="assets/ieee.svg" alt="">IEEE</div>
         <div class="branch"><img src="assets/ieee-sb-vjec.svg" alt="">IEEE SB VJEC</div>
       </div>
-      <nav aria-label="Main">
+      <button type="button" class="hamburger" aria-label="Main menu" aria-expanded="false" aria-controls="main-links"><span></span></button>
+      <nav id="main-links" aria-label="Main">
         <button type="button" class="home" aria-current="page">Home</button>
         <button type="button" data-panel="about">About</button>
         <button type="button" data-panel="events">Events</button>
         <button type="button" data-panel="schedule">Schedule</button>
+        <button type="button" class="compact-link" data-panel="tracks">Workshops</button>
+        <button type="button" class="compact-link" data-panel="speakers">Speakers</button>
+        <button type="button" class="compact-link" data-panel="field">Trek</button>
         <button type="button" data-panel="contact">Contact</button>
         <i class="indicator" aria-hidden="true"></i>
       </nav>
@@ -166,7 +170,7 @@
   <div class="guide">
     <div class="indexbar" role="navigation" aria-label="Event guide">
       <a class="mini" href="#home">CYLUS</a>
-      <button aria-expanded="false" aria-controls="guide-links">Menu</button>
+      <button type="button" class="hamburger" aria-label="Event guide menu" aria-expanded="false" aria-controls="guide-links"><span></span></button>
       <div id="guide-links"><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#tracks">Workshops</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
       <a class="passlink" href="#tickets">Tickets ↗</a>
     </div>
