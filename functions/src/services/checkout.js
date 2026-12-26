@@ -52,6 +52,8 @@ function participantResponse(registration, publicKeyId) {
   if (
     registration.registrationStatus === REGISTRATION_STATUS.paymentPending
     && registration.capacityReleased === false
+    && !registration.captureEvents?.length && registration.reconciliationOutcome !== 'PAYMENT_NOT_CAPTURED'
+    && !registration.paymentReconciliationRequired && registration.paymentStatus !== 'PAID'
     && registration.orderCreationStatus === ORDER_CREATION_STATUS.ready
   ) {
     response.checkout = {
@@ -132,7 +134,8 @@ export function createCheckoutService({
       const snapshot = await transaction.get(ref);
       if (!snapshot.exists) throw new AppError('REGISTRATION_NOT_FOUND', 'The registration could not be found.', 404);
       const registration = snapshot.data();
-      if (!registrationHasRecoveryToken(registration, expected.recoveryTokenHash)) {
+      if (registration.orderCreationAttemptId !== expected.attemptId
+        || registration.registrationId !== expected.receipt || rupeesToPaise(registration.totalFee) !== expected.amount) {
         throw new AppError('REGISTRATION_NOT_FOUND', 'The registration could not be found.', 404);
       }
       if (
@@ -143,6 +146,8 @@ export function createCheckoutService({
       }
       const now = asTimestamp(clock());
       transaction.update(ref, {
+        reconcileAt: Timestamp.fromMillis(now.toMillis() + 120_000),
+        reconcileAttempts: 0,
         orderCreationStatus: ORDER_CREATION_STATUS.ready,
         razorpayReceipt: expected.receipt,
         razorpayOrderId: order.id,
@@ -160,7 +165,8 @@ export function createCheckoutService({
   async function markOrderFailure(ref, attemptId) {
     await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(ref);
-      if (!snapshot.exists || snapshot.data().orderCreationAttemptId !== attemptId) return;
+      if (!snapshot.exists || snapshot.data().orderCreationAttemptId !== attemptId
+        || snapshot.data().razorpayOrderId) return;
       const now = asTimestamp(clock());
       transaction.update(ref, {
         orderCreationStatus: ORDER_CREATION_STATUS.failed,
@@ -192,23 +198,27 @@ export function createCheckoutService({
       ) {
         throw new AppError('RESERVATION_EXPIRED', 'The seat reservation has expired.', 409);
       }
+      if (registration.paymentStatus === 'PAID' || registration.paymentReconciliationRequired
+        || registration.captureEvents?.length || registration.reconciliationOutcome === 'PAYMENT_NOT_CAPTURED') {
+        throw new AppError('PAYMENT_REQUIRES_RECONCILIATION', 'Payment requires organizer review.', 409);
+      }
       if (registration.orderCreationStatus === ORDER_CREATION_STATUS.ready) {
+        if (!registration.reconcileAt) {
+          transaction.update(ref, { reconcileAt: asTimestamp(clock()), reconcileAttempts: 0 });
+        }
         return { mode: 'ready', registration };
       }
       const previousStatus = registration.orderCreationStatus;
-      if (previousStatus === ORDER_CREATION_STATUS.creating) {
-        return {
-          mode: 'recover-only',
-          attemptId: registration.orderCreationAttemptId,
-          receipt: registration.razorpayReceipt,
-          amount: rupeesToPaise(registration.totalFee),
-          registration,
-        };
+      if (['CREATING', 'FAILED'].includes(previousStatus)
+        && registration.orderCreationUpdatedAt?.toMillis() + 120_000 > asTimestamp(clock()).toMillis()) {
+        throw new AppError('PAYMENT_ORDER_IN_PROGRESS', 'The payment order is still being prepared.', 409);
       }
       const attemptId = randomUUID();
       const now = asTimestamp(clock());
       const receipt = registration.registrationId;
       transaction.update(ref, {
+        reconcileAt: Timestamp.fromMillis(now.toMillis() + 120_000),
+        reconcileAttempts: 0, reconcileLease: null,
         orderCreationStatus: ORDER_CREATION_STATUS.creating,
         orderCreationAttemptId: attemptId,
         razorpayReceipt: receipt,
@@ -228,15 +238,12 @@ export function createCheckoutService({
     const expected = {
       receipt: claim.receipt,
       amount: claim.amount,
-      recoveryTokenHash,
+      attemptId: claim.attemptId,
     };
     let order = null;
     try {
-      if (claim.mode === 'recover-only' || claim.registration.orderCreationStatus === ORDER_CREATION_STATUS.failed) {
+      if (claim.registration.orderCreationStatus) {
         order = await razorpay.findOrderByReceipt(claim.receipt);
-      }
-      if (!order && claim.mode === 'recover-only') {
-        throw new AppError('PAYMENT_ORDER_IN_PROGRESS', 'The payment order is still being prepared.', 409);
       }
       if (!order) {
         // A new-registration transaction and the external Razorpay request cannot be atomic.
@@ -258,12 +265,13 @@ export function createCheckoutService({
       try {
         order = await razorpay.findOrderByReceipt(claim.receipt);
         if (order) assertOrder(order, expected);
-      } catch (recoveryError) {
+      } catch {
+        order = null;
         logger.error('Razorpay order recovery failed.', {
           registrationId: claim.registration.registrationId,
           operation: 'create_order',
           result: 'failed',
-          error: recoveryError?.message,
+          code: 'RECEIPT_LOOKUP_FAILED',
         });
       }
       if (!order) {
@@ -272,14 +280,14 @@ export function createCheckoutService({
           registrationId: claim.registration.registrationId,
           operation: 'create_order',
           result: 'failed',
-          error: error?.message,
+          code: 'ORDER_FAILED',
         });
         throw new AppError('PAYMENT_ORDER_FAILED', 'The payment order could not be created. Your seat remains reserved until the displayed expiry time.', 502);
       }
     }
     // For a new submission, do not expose an order if registration closed while Razorpay was responding.
-    if (requireOpen) await assertRegistrationOpen();
     const associated = await associateOrder(ref, expected, order);
+    if (requireOpen) await assertRegistrationOpen();
     if (
       associated.registrationStatus !== REGISTRATION_STATUS.paymentPending
       || associated.capacityReleased === true
@@ -296,7 +304,7 @@ export function createCheckoutService({
     const resumable = typeof createRegistration.findResumable === 'function'
       ? await createRegistration.findResumable(input, recoveryTokenHash)
       : null;
-    let recovered = resumable && paymentService?.findCapturedForRegistrationRef
+    const recovered = resumable && paymentService?.findCapturedForRegistrationRef
       ? await paymentService.findCapturedForRegistrationRef(resumable.ref)
       : null;
     let created;
@@ -324,10 +332,7 @@ export function createCheckoutService({
     if (await expireIfDue(ref, { ...created, capacityReleased: false })) {
       throw new AppError('RESERVATION_EXPIRED', 'The seat reservation has expired.', 409);
     }
-    if (resumable && paymentService?.findCapturedForRegistrationRef) {
-      if (recovered?.outcome !== 'CAPTURED') {
-        recovered = await paymentService.findCapturedForRegistrationRef(ref);
-      }
+    if (recovered) {
       if (recovered.outcome === 'CAPTURED') {
         const confirmed = await paymentService.confirmFetchedPayment(
           ref,
@@ -359,6 +364,13 @@ export function createCheckoutService({
     if (data.registrationStatus !== REGISTRATION_STATUS.paymentPending || data.capacityReleased) {
       throw new AppError('RESERVATION_EXPIRED', 'The seat reservation has expired.', 409);
     }
+    if (data.razorpayOrderId && paymentService) {
+      const previous = await paymentService.findCapturedForRegistrationRef(ref);
+      if (previous.outcome === 'CAPTURED') {
+        await paymentService.confirmFetchedPayment(ref, previous.payment, previous.order, { source: 'RETRY_RECOVERY' });
+        return participantResponse((await ref.get()).data(), razorpay.getPublicKeyId());
+      }
+    }
     const registration = await ensureOrder(ref, recoveryTokenHash);
     return participantResponse(registration, razorpay.getPublicKeyId());
   }
@@ -375,5 +387,15 @@ export function createCheckoutService({
     return participantResponse(data, razorpay.getPublicKeyId());
   }
 
-  return { start, retry, status, participantResponse };
+  // A scheduler may associate an existing order after expiry, never create one.
+  async function recoverOrder(ref, registration) {
+    const expected = { receipt: registration.registrationId, amount: rupeesToPaise(registration.totalFee),
+      attemptId: registration.orderCreationAttemptId };
+    const order = await razorpay.findOrderByReceipt(expected.receipt);
+    if (!order) return null;
+    assertOrder(order, expected);
+    return associateOrder(ref, expected, order);
+  }
+
+  return { start, retry, status, participantResponse, recoverOrder };
 }

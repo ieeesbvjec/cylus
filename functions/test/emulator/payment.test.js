@@ -614,6 +614,22 @@ test('frontend verification followed by webhook is idempotent', async () => {
   assert.equal((await db.doc('system/capacity').get()).data().eventOccupied, 1);
 });
 
+test('stale claim before request rechecks receipt, after request recovers without creation', async () => {
+  const gateway = fakeGateway({ orderOverrides: { status: 'created' } });
+  const created = await createRegistrationService({ db, clock: () => creationTime })(valid, { recoveryTokenHash });
+  const ref = db.doc('registrations/' + created.registrationDocId);
+  const reset = { orderCreationStatus: 'CREATING', orderCreationUpdatedAt: Timestamp.fromMillis(creationTime),
+    orderCreationAttemptId: 'lost', razorpayReceipt: created.registrationId, razorpayOrderId: null };
+  await ref.update(reset);
+  const checkout = checkoutWithPaymentRecovery(gateway, () => creationTime + 121000);
+  const first = await checkout.retry(created.registrationId, recoveryTokenHash);
+  assert.equal(gateway.createCalls, 1);
+  await ref.update(reset);
+  const recovered = await checkout.recoverOrder(ref, (await ref.get()).data());
+  assert.equal(recovered.razorpayOrderId, first.checkout.orderId);
+  assert.equal(gateway.createCalls, 1);
+});
+
 test('checkout refuses foreign fetched ID and multiple captures', async () => {
   const items = [];
   const gateway = fakeGateway({ orderPayments: items });
@@ -624,6 +640,19 @@ test('checkout refuses foreign fetched ID and multiple captures', async () => {
   await assert.rejects(verify(paymentService(gateway), result), { code: 'PAYMENT_REQUIRES_RECONCILIATION' });
   assert.equal((await db.collection('payments').get()).size, 2);
   assert.equal((await db.collection('tickets').get()).size, 0);
+});
+
+test('uncertain receipt lookup cannot cause a second order', async () => {
+  const gateway = fakeGateway({ createFailure: true });
+  let time = creationTime;
+  const checkout = checkoutWithPaymentRecovery(gateway, () => time);
+  await assert.rejects(checkout.start(valid, recoveryTokenHash), { code: 'PAYMENT_ORDER_FAILED' });
+  const doc = (await db.collection('registrations').get()).docs[0];
+  await assert.rejects(checkout.retry(doc.data().registrationId, recoveryTokenHash), { code: 'PAYMENT_ORDER_IN_PROGRESS' });
+  time += 121000;
+  gateway.findOrderByReceipt = async () => { throw new Error('timeout'); };
+  await assert.rejects(checkout.retry(doc.data().registrationId, recoveryTokenHash), { code: 'PAYMENT_ORDER_FAILED' });
+  assert.equal(gateway.createCalls, 1);
 });
 
 test('frontend cannot claim a payment already referenced by another registration', async () => {
