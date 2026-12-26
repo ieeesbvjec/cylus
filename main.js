@@ -242,12 +242,10 @@ function setOpen(unit,open) {
 function updateControls() {
   const allOpen=units.every(unit=>unit.classList.contains('open'));
   expandAll.innerHTML=allOpen?'Collapse all <span aria-hidden="true">−</span>':'Expand all <span aria-hidden="true">+</span>';
-  syncBar();
 }
 
 const units=all('.event-unit');
 const expandAll=$('#expand-all');
-const guideBar=$('.indexbar');
 const events=$('#events');
 const originalPositions=new WeakMap();
 
@@ -272,7 +270,7 @@ function switchPanel(unit) {
   } else {
     // The bottom close button can be well below the viewport. Bring back the
     // row that launched the panel, keeping the neighbouring options in sight.
-    const offset=Math.max(64,Math.min(originalPositions.get(unit)??innerHeight*.35,innerHeight-unit.offsetHeight));
+    const offset=Math.max(0,Math.min(originalPositions.get(unit)??innerHeight*.35,innerHeight-unit.offsetHeight));
     window.scrollBy({top:unit.getBoundingClientRect().top-offset,behavior:'instant'});
     if(location.hash===('#'+unit.id)||location.hash==='#'+unit.querySelector('.event-info').id) {
       history.replaceState(null,'','#events');
@@ -345,21 +343,6 @@ const observer=new IntersectionObserver(entries=>{
     if(entry.isIntersecting) entry.target.classList.add('seen');
   }
 });
-
-
-// Only the full posters have their own masthead. The compact list keeps
-// the normal guide navigation available.
-function syncBar() {
-  const covered=units.some(unit=>{
-    if(!unit.classList.contains('open')) return false;
-    const {top,bottom}=unit.getBoundingClientRect();
-    return top<61 && bottom>63;
-  });
-  if(guideBar.inert!==covered) guideBar.inert=covered;
-}
-addEventListener('resize',syncBar);
-addEventListener('scroll',syncBar,{passive:true});
-syncBar();
 
 const aliases={trek:'field',talks:'station-talks',hunt:'station-treasure-hunt',prom:'station-prom'};
 function reveal(id,initial=false) {
