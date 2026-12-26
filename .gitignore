@@ -13,4 +13,5 @@ functions/.secret.local
 .env
 docs/
 .cache
-.env.vyora-a76f9
+.env.*
+!.env.example

@@ -1,7 +1,10 @@
 {
   "firestore": {
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "predeploy": [
+      "node functions/scripts/check-project.js"
+    ]
   },
   "functions": {
     "source": "functions",
@@ -11,12 +14,16 @@
       ".git",
       "firebase-debug.log",
       "firebase-debug.*.log",
-      "test"
+      "test",
+      ".env*",
+      ".secret*"
+    ],
+    "predeploy": [
+      "node functions/scripts/check-project.js"
     ]
   },
   "hosting": {
     "public": "dist",
-    "site":"vyora",
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -34,6 +41,9 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "predeploy": [
+      "node functions/scripts/check-project.js"
     ]
   },
   "emulators": {

@@ -139,3 +139,14 @@ test('webhook route rejects an invalid signature', async () => {
   assert.equal(response.status, 400);
   assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
 });
+
+test('deployment guard fails closed on missing, inherited and mismatched targets', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const guard = (project, expected) => spawnSync(process.execPath, ['scripts/check-project.js'], {
+    env: { GCLOUD_PROJECT: project, CYLUS_DEPLOY_PROJECT: expected },
+  }).status;
+  assert.equal(guard('vyora-a76f9', 'vyora-a76f9'), 1);
+  assert.equal(guard('cylus-example', ''), 1);
+  assert.equal(guard('cylus-example', 'other-example'), 1);
+  assert.equal(guard('cylus-example', 'cylus-example'), 0);
+});
