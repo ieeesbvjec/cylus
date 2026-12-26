@@ -115,7 +115,8 @@ function validateSelection(input, scan = false) {
     accommodationGroup: input.accommodationGroup ?? null };
 }
 
-export function createCheckinService({ db, ticketService, clock = () => Date.now() }) {
+export function createCheckinService({ db, ticketService, clock = () => Date.now(), cacheMs = 0 }) {
+  const summaries = new Map();
   return {
     async checkIn(input, admin, timings = {}) {
       assertStaff(admin);
@@ -216,6 +217,7 @@ export function createCheckinService({ db, ticketService, clock = () => Date.now
           return { registration, checkin, outcome: 'CHECKED_IN', day1Absent };
         });
       } finally { timings.transactionMs = performance.now() - transactionStarted; }
+      summaries.clear();
       return participantResult(result.registration, result.checkin, result.outcome, result.day1Absent);
     },
     async searchParticipants(input, admin) {
@@ -229,9 +231,9 @@ export function createCheckinService({ db, ticketService, clock = () => Date.now
       // Small venue roster: reuse existing substring matching without a search index.
       // Select only identification/eligibility fields, never health or credentials.
       const [registrations, tickets] = await Promise.all([
-        db.collection(COLLECTIONS.registrations).select('fullName', 'registrationId', 'workshopId',
+        db.collection(COLLECTIONS.registrations).where('registrationStatus', '==', 'CONFIRMED').select('fullName', 'registrationId', 'workshopId',
           'isHosteller', 'hostel', 'needsStay', 'registrationStatus', 'paymentStatus', 'ticketIssued', 'ticketId').get(),
-        db.collection(COLLECTIONS.tickets).select('registrationDocId', 'registrationId', 'ticketId', 'active').get(),
+        db.collection(COLLECTIONS.tickets).where('active', '==', true).select('registrationDocId', 'registrationId', 'ticketId', 'active').get(),
       ]);
       const ticketMap = new Map(tickets.docs.map((doc) => [doc.id, doc.data()]));
       const participants = registrations.docs.flatMap((doc) => {
@@ -251,9 +253,13 @@ export function createCheckinService({ db, ticketService, clock = () => Date.now
     async summary(input, admin) {
       assertStaff(admin);
       const selected = validateSelection(input);
+      const key = JSON.stringify([selected.type, selected.workshopId, selected.accommodationGroup]);
+      if (summaries.get(key)?.until > Date.now()) return summaries.get(key).value;
       const evidenceTypes = selected.type === CHECKIN_TYPE.workshop ? [CHECKIN_TYPE.event] : DAY2_PREREQUISITES[selected.type] || [];
       const [registrationsSnapshot, checkinsSnapshot, ...evidence] = await Promise.all([
-        db.collection(COLLECTIONS.registrations).get(),
+        db.collection(COLLECTIONS.registrations).where('registrationStatus', '==', 'CONFIRMED')
+          .select('registrationStatus', 'paymentStatus', 'workshopId', 'registrationId', 'fullName',
+            'phone', 'isHosteller', 'hostel', 'needsStay', 'stayType').get(),
         db.collection(COLLECTIONS.checkins).where('type', '==', selected.type).get(),
         ...evidenceTypes.map((type) => db.collection(COLLECTIONS.checkins).where('type', '==', type).get()),
       ]);
@@ -284,8 +290,10 @@ export function createCheckinService({ db, ticketService, clock = () => Date.now
         remaining.push(participant);
       }
       remaining.sort((a, b) => a.fullName.localeCompare(b.fullName) || a.registrationId.localeCompare(b.registrationId));
-      return { type: selected.type, workshopId: selected.workshopId, accommodationGroup: selected.accommodationGroup,
+      const value = { type: selected.type, workshopId: selected.workshopId, accommodationGroup: selected.accommodationGroup,
         expected, scanned, remainingCount: expected - scanned, remaining, scannedParticipants };
+      if (cacheMs) summaries.set(key, { until: Date.now() + cacheMs, value });
+      return value;
     },
   };
 }

@@ -83,7 +83,7 @@ const adminRouter = createAdminRouter({
   enabled,
   authorizeAdmin: createAdminAuthorization({ auth, db }),
   reportingService: createAdminReportingService({ db, cacheMs: 15000 }),
-  checkinService: createCheckinService({ db, ticketService }),
+  checkinService: createCheckinService({ db, ticketService, cacheMs: 10000 }),
   confirmationEmailService,
   manualReconciliationService,
   ticketEditService: createTicketEditService({ db }),

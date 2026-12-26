@@ -607,9 +607,13 @@ test('Day 2 summaries agree with canonical sets and use bounded queries independ
   const measured = createCheckinService({ db: { collection(name) {
     const collection = db.collection(name);
     return { get() { queries++; return collection.get(); }, where(...args) {
-      const query = collection.where(...args); return { get() { queries++; return query.get(); } };
+      let query = collection.where(...args);
+      return {
+        select(...fields) { query = query.select(...fields); return this; },
+        get() { queries++; return query.get(); },
+      };
     } };
-  } }, ticketService: tickets });
+  } }, ticketService: tickets, cacheMs: 10000 });
   for (const [selection, counts, pending, queryCount] of [
     [{ type: 'FIELD_TRIP_DEPARTURE' }, [3, 2, 1], ['VYR26-0'], 3],
     [{ type: 'FIELD_TRIP_RETURN' }, [2, 1, 1], ['VYR26-1'], 3],
@@ -621,6 +625,8 @@ test('Day 2 summaries agree with canonical sets and use bounded queries independ
     assert.equal(summary.scannedParticipants.length, summary.scanned);
     assert.equal(summary.scannedParticipants.length + summary.remaining.length, summary.expected);
     assert.ok(summary.scannedParticipants.every((item) => !pending.includes(item.registrationId)));
+    assert.equal(queries, queryCount);
+    assert.deepEqual(await measured.summary(selection, admin), summary);
     assert.equal(queries, queryCount);
   }
   await assert.rejects(checkins.checkIn({ registrationDocId: 'population-3', type: 'FIELD_TRIP_DEPARTURE' }, admin), { code: 'WORKSHOP_CHECKIN_REQUIRED' });
