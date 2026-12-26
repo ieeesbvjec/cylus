@@ -104,7 +104,7 @@ test('webhook route verifies the exact raw request body before JSON parsing', as
   const secret = 'webhook-test-secret';
   let captured;
   const paymentService = {
-    processCapturedWebhook: async (value) => { captured = value; return { outcome: 'CONFIRMED' }; },
+    enqueueCapture: async (value) => { captured = value; return { outcome: 'CONFIRMED' }; },
     recordFailedWebhook: async () => ({ outcome: 'RECORDED' }),
   };
   const webhookService = createWebhookService({ paymentService, getWebhookSecret: () => secret });
@@ -138,6 +138,35 @@ test('webhook route rejects an invalid signature', async () => {
     .send(JSON.stringify({ event: 'payment.captured' }));
   assert.equal(response.status, 400);
   assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
+});
+
+test('Firebase parsed body cannot replace signed bytes, including whitespace', async () => {
+  const { default: express } = await import('express');
+  const outer = express();
+  const secret = 'mock';
+  const raw = '{ "event" : "payment.captured", "payload" : { "payment": {"entity":{"id":"pay_ok","order_id":"order_ok"}} } }';
+  const signature = createHmac('sha256', secret).update(raw).digest('hex');
+  let calls = 0;
+  outer.use(express.json({ verify(req, res, bytes) { req.rawBody = bytes; } }));
+  outer.use((req, res, next) => { req.body = {}; next(); });
+  outer.use(createApp({ webhookService: { handleWebhook: createWebhookService({
+    getWebhookSecret: () => secret,
+    paymentService: { enqueueCapture: async ({ paymentId }) => {
+      calls++;
+      assert.equal(paymentId, 'pay_ok');
+      return { outcome: 'QUEUED' };
+    } },
+  }) } }));
+  const post = (body, sig) => {
+    const req = request(outer).post('/api/webhooks/razorpay').type('json').set('X-Razorpay-Event-Id', 'evt');
+    if (sig) req.set('X-Razorpay-Signature', sig);
+    return req.send(body);
+  };
+  assert.equal((await post(raw, signature)).body.data.outcome, 'QUEUED');
+  for (const response of [await post(raw), await post(raw + ' ', signature), await post(raw, signature + 'f')]) {
+    assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
+  }
+  assert.equal(calls, 1);
 });
 
 test('paused webhook returns a retryable failure and closed registration leaves verification available', async () => {

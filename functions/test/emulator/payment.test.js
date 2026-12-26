@@ -614,6 +614,34 @@ test('frontend verification followed by webhook is idempotent', async () => {
   assert.equal((await db.doc('system/capacity').get()).data().eventOccupied, 1);
 });
 
+import { createRecoveryService } from '../../src/services/recovery.js';
+import { createManualReconciliationService } from '../../src/services/manual-reconciliation.js';
+
+test('durable webhook queue rejects unrelated orders, deduplicates and preserves capture on stale failure', async () => {
+  const { gateway, result } = await createReadyRegistration();
+  const service = paymentService(gateway);
+  const event = { paymentId: 'pay_capture', orderId: result.checkout.orderId, eventId: 'event_capture' };
+  await assert.rejects(service.enqueueCapture({ ...event, orderId: 'order_other' }), { code: 'REGISTRATION_NOT_FOUND' });
+  assert.equal((await service.enqueueCapture(event)).outcome, 'QUEUED');
+  assert.equal((await service.enqueueCapture(event)).outcome, 'DUPLICATE');
+  assert.equal((await db.collection('payments').get()).size, 0);
+  const run = createRecoveryService({ db, clock: () => creationTime + 120000,
+    manualReconciliationService: createManualReconciliationService({ db, razorpay: gateway }),
+    enabled: key => key === 'PAYMENT_RECOVERY' });
+  await run();
+  assert.equal((await service.enqueueCapture(event)).outcome, 'DUPLICATE');
+  const ref = db.doc('payments/pay_capture');
+  const before = (await ref.get()).data();
+  assert.equal(before.status, 'CAPTURED');
+  await ref.update({ reconciliationRequired: true, reconciliationReason: 'ADDITIONAL_PAYMENT' });
+  await service.recordFailedWebhook({ payment: await gateway.fetchPayment(event.paymentId), eventId: 'late_failure' });
+  const after = (await ref.get()).data();
+  assert.equal(after.status, 'CAPTURED');
+  assert.equal(after.reconciliationReason, 'ADDITIONAL_PAYMENT');
+  assert.deepEqual(after.verifiedAt, before.verifiedAt);
+  assert.deepEqual(after.webhookEventIds, ['event_capture', 'late_failure']);
+});
+
 test('stale claim before request rechecks receipt, after request recovers without creation', async () => {
   const gateway = fakeGateway({ orderOverrides: { status: 'created' } });
   const created = await createRegistrationService({ db, clock: () => creationTime })(valid, { recoveryTokenHash });

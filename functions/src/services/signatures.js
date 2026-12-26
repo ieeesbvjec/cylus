@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 function safeEqualHex(expected, supplied) {
-  if (typeof supplied !== 'string' || !/^[a-f0-9]+$/i.test(supplied)) return false;
+  if (typeof supplied !== 'string' || supplied.length !== expected.length || !/^[a-f0-9]+$/i.test(supplied)) return false;
   const expectedBuffer = Buffer.from(expected, 'hex');
   const suppliedBuffer = Buffer.from(supplied, 'hex');
   return expectedBuffer.length === suppliedBuffer.length

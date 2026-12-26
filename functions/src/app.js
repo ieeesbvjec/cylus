@@ -45,8 +45,10 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
     express.raw({ type: 'application/json', limit: '256kb' }),
     async (request, response, next) => {
       try {
+        const rawBody = request.rawBody ?? request.body;
+        if (rawBody?.length > 256 * 1024) throw new AppError('INVALID_WEBHOOK', 'Payload too large.', 413);
         const result = await webhookService.handleWebhook({
-          rawBody: request.body,
+          rawBody,
           signature: request.get('x-razorpay-signature'),
           eventId: request.get('x-razorpay-event-id'),
         });
