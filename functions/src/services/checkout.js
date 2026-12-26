@@ -292,8 +292,9 @@ export function createCheckoutService({
   }
 
   async function start(input, recoveryTokenHash) {
+    await assertRegistrationOpen();
     const resumable = typeof createRegistration.findResumable === 'function'
-      ? await createRegistration.findResumable(input)
+      ? await createRegistration.findResumable(input, recoveryTokenHash)
       : null;
     let recovered = resumable && paymentService?.findCapturedForRegistrationRef
       ? await paymentService.findCapturedForRegistrationRef(resumable.ref)

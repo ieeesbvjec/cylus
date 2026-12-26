@@ -169,7 +169,7 @@ test('simultaneous matching attempts resume one active reservation without doubl
   const create = createRegistrationService({ db });
   const results = await Promise.allSettled([
     register(create, valid, tokenA),
-    register(create, valid, tokenB),
+    register(create, valid, tokenA),
   ]);
   assert.equal(results.filter((result) => result.status === 'fulfilled').length, 2);
   assert.equal(new Set(results.map((result) => result.value.registrationId)).size, 1);
@@ -223,4 +223,14 @@ test('deny-by-default rules block public and authenticated client reads and writ
   const signedInDb = testEnvironment.authenticatedContext('firebase-user-without-direct-access').firestore();
   await assertFails(getDoc(doc(signedInDb, 'registrations', 'any-registration')));
   await assertFails(getDoc(doc(signedInDb, 'admins', 'firebase-user-without-direct-access')));
+});
+
+test('email, phone and matching personal details cannot authorize another credential', async () => {
+  await seed();
+  const create = createRegistrationService({ db });
+  const first = await register(create, valid, tokenA);
+  for (const input of [valid, { ...valid, email: 'changed@example.com' }, { ...valid, phone: '9876543211' }]) {
+    await assert.rejects(register(create, input, tokenB), { code: 'DUPLICATE_REGISTRATION' });
+  }
+  assert.deepEqual((await db.doc('registrations/' + first.registrationDocId).get()).data().recoveryTokenHashes, [tokenA]);
 });

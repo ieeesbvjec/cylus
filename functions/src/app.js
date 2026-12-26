@@ -56,10 +56,13 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
   app.post('/api/complete-registration', async (request, response) => {
     try {
       await completionService.limit(request.body);
-      const result = await completionService.submit(request.body);
+      const result = await completionService.submit(request.body, {
+        recoveryTokenHash: request.get('x-registration-token') ? registrationTokenHash(request) : null,
+        viewToken: request.get('x-ticket-view-token'),
+      });
       return response.json(result.success === true ? { success: true } : { success: false, code: result.code });
     } catch (error) {
-      if (error instanceof AppError && ['INVALID_COMPLETION', 'RATE_LIMITED'].includes(error.code)) {
+      if (error instanceof AppError && ['INVALID_COMPLETION', 'RATE_LIMITED', 'INVALID_RECOVERY_TOKEN'].includes(error.code)) {
         return response.status(error.status).json({ success: false, code: error.code,
           ...(error.details ? { fields: error.details.fields } : {}) });
       }
@@ -154,7 +157,7 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
       const isInternal = error.code === 'INTERNAL_ERROR';
       if (error.status >= 500) {
         logger.error('Registration/payment API error', {
-          code: error.code, operation: request.path, result: 'failed',
+          code: error.code, operation: request.route?.path, result: 'failed',
         });
       }
       const payload = {
@@ -165,7 +168,7 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
       return response.status(error.status).json({ error: payload });
     }
 
-    logger.error('Unhandled registration/payment API error', error);
+    logger.error('Unhandled registration/payment API error');
     return response.status(500).json({
       error: { code: 'INTERNAL_ERROR', message: 'The request could not be processed.' },
     });

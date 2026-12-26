@@ -319,7 +319,7 @@ test('matching PENDING registration with an active reservation resumes the same 
   const gateway = fakeGateway({ orderOverrides: { status: 'created' } });
   const { result } = await createReadyRegistration(gateway);
   const checkout = checkoutWithPaymentRecovery(gateway, () => creationTime + 1_000);
-  const resumed = await checkout.start(valid, 'b'.repeat(64));
+  const resumed = await checkout.start(valid, recoveryTokenHash);
   assert.equal(resumed.registrationId, result.registrationId);
   assert.equal(resumed.checkout.orderId, result.checkout.orderId);
   assert.equal(gateway.createCalls, 1);
@@ -336,7 +336,7 @@ test('matching expired registration re-reserves the same document for a fresh 15
   const registration = (await db.collection('registrations').limit(1).get()).docs[0];
   await createExpirationService({ db, clock: () => creationTime + 901_000 }).expireRegistration(registration.id);
   const checkout = checkoutWithPaymentRecovery(gateway, () => creationTime + 902_000);
-  const resumed = await checkout.start(valid, 'b'.repeat(64));
+  const resumed = await checkout.start(valid, recoveryTokenHash);
   assert.equal(resumed.registrationId, result.registrationId);
   assert.equal(resumed.checkout.orderId, result.checkout.orderId);
   assert.equal(Date.parse(resumed.seatReservationExpiresAt), creationTime + 1_802_000);
@@ -361,7 +361,7 @@ for (const scenario of [
     if (scenario.workshop) await db.doc('workshops/github-ai').update(scenario.workshop);
     const checkout = checkoutWithPaymentRecovery(gateway, () => creationTime + 902_000);
     await assert.rejects(
-      checkout.start(valid, 'b'.repeat(64)),
+      checkout.start(valid, recoveryTokenHash),
       (error) => error.code === scenario.code,
     );
     assert.equal((await db.collection('registrations').get()).size, 1);
@@ -377,8 +377,8 @@ test('concurrent expired retries re-reserve capacity once and reuse one registra
   await createExpirationService({ db, clock: () => creationTime + 901_000 }).expireRegistration(registration.id);
   const checkout = checkoutWithPaymentRecovery(gateway, () => creationTime + 902_000);
   const retries = await Promise.all([
-    checkout.start(valid, 'b'.repeat(64)),
-    checkout.start(valid, 'c'.repeat(64)),
+    checkout.start(valid, recoveryTokenHash),
+    checkout.start(valid, recoveryTokenHash),
   ]);
   assert.equal(new Set(retries.map((item) => item.registrationId)).size, 1);
   assert.equal(retries[0].registrationId, result.registrationId);
@@ -417,7 +417,7 @@ test('captured previous payment is recovered without opening Checkout and issues
     logger: { error() {} },
   });
   const checkout = checkoutWithPaymentRecovery(gateway, () => creationTime + 2_000, tickets, email);
-  const recovered = await checkout.start(valid, 'b'.repeat(64));
+  const recovered = await checkout.start(valid, recoveryTokenHash);
   assert.equal(recovered.registrationId, result.registrationId);
   assert.equal(recovered.registrationStatus, 'CONFIRMED');
   assert.equal(recovered.paymentStatus, 'PAID');

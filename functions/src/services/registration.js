@@ -1,3 +1,4 @@
+import { registrationHasRecoveryToken } from './registration-access.js';
 import { Timestamp } from 'firebase-admin/firestore';
 import { AppError, configurationError } from '../errors.js';
 import {
@@ -68,16 +69,6 @@ function sameParticipant(registration, participant) {
   return PARTICIPANT_MATCH_FIELDS.every((field) => registration?.[field] === participant[field]);
 }
 
-function recoveryTokenHashes(registration, recoveryTokenHash) {
-  const hashes = Array.isArray(registration.recoveryTokenHashes)
-    ? registration.recoveryTokenHashes.filter((value) => /^[a-f0-9]{64}$/.test(value))
-    : [];
-  if (registration.recoveryTokenHash === recoveryTokenHash || hashes.includes(recoveryTokenHash)) {
-    return hashes;
-  }
-  return [...hashes, recoveryTokenHash].slice(-5);
-}
-
 function registrationResult(snapshot, registration, extra = {}) {
   return {
     registrationDocId: snapshot.id,
@@ -114,7 +105,7 @@ export function assertAvailableCapacity(capacity, workshop, participant) {
 export function createRegistrationService({ db, clock = () => Date.now() }) {
   if (!db) throw new TypeError('A Firestore instance is required.');
 
-  async function findResumable(input) {
+  async function findResumable(input, recoveryTokenHash) {
     const participant = validateAndNormalizeRegistration(input);
     const snapshot = await db.collection(COLLECTIONS.registrations)
       .where('email', '==', participant.email)
@@ -129,6 +120,9 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
         (right.data().createdAt?.toMillis?.() || 0) - (left.data().createdAt?.toMillis?.() || 0)
       ));
     if (!matches.length) return null;
+    if (!registrationHasRecoveryToken(matches[0].data(), recoveryTokenHash)) {
+      throw new AppError('DUPLICATE_REGISTRATION', 'A registration already exists. Contact the organizers.', 409);
+    }
     return { ref: matches[0].ref, data: matches[0].data(), participant };
   }
 
@@ -137,7 +131,7 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
       throw new AppError('INVALID_RECOVERY_TOKEN', 'A valid registration recovery token is required.', 400);
     }
     const participant = validateAndNormalizeRegistration(input);
-    const resumable = await findResumable(input);
+    const resumable = await findResumable(input, recoveryTokenHash);
     const registrationRef = db.collection(COLLECTIONS.registrations).doc();
     const registrationId = publicRegistrationId(registrationRef.id);
     const capacityRef = db.collection(COLLECTIONS.system).doc(SYSTEM_DOCUMENTS.capacity);
@@ -189,6 +183,7 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
             lockedSnapshot.exists
             && locked.registrationStatus === REGISTRATION_STATUS.paymentPending
             && locked.capacityReleased === false
+            && registrationHasRecoveryToken(locked, recoveryTokenHash)
             && sameParticipant(locked, participant)
           ) {
             const now = toTimestamp(clock());
@@ -197,7 +192,6 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
               ? Timestamp.fromMillis(now.toMillis() + reservationDurationSeconds(config) * 1000)
               : locked.seatReservationExpiresAt;
             transaction.update(lockedSnapshot.ref, {
-              recoveryTokenHashes: recoveryTokenHashes(locked, recoveryTokenHash),
               seatReservationExpiresAt: expiresAt,
               updatedAt: now,
             });
@@ -212,7 +206,7 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
 
       if (resumableSnapshot?.exists) {
         const existing = resumableSnapshot.data();
-        if (!sameParticipant(existing, participant) || !RESUMABLE_STATUSES.has(existing.registrationStatus)) {
+        if (!registrationHasRecoveryToken(existing, recoveryTokenHash) || !sameParticipant(existing, participant) || !RESUMABLE_STATUSES.has(existing.registrationStatus)) {
           throw new AppError('DUPLICATE_REGISTRATION', 'An active registration already exists.', 409);
         }
         if (existing.capacityReleased !== true) {
@@ -222,7 +216,6 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
             : existing.seatReservationExpiresAt;
           transaction.update(resumableSnapshot.ref, {
             registrationStatus: REGISTRATION_STATUS.paymentPending,
-            recoveryTokenHashes: recoveryTokenHashes(existing, recoveryTokenHash),
             seatReservationExpiresAt: expiresAt,
             updatedAt: now,
           });
@@ -250,7 +243,6 @@ export function createRegistrationService({ db, clock = () => Date.now() }) {
         transaction.update(resumableSnapshot.ref, {
           registrationStatus: REGISTRATION_STATUS.paymentPending,
           capacityReleased: false,
-          recoveryTokenHashes: recoveryTokenHashes(existing, recoveryTokenHash),
           seatReservationExpiresAt: expiresAt,
           updatedAt: now,
         });

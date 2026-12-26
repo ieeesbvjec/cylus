@@ -2,7 +2,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { Timestamp } from 'firebase-admin/firestore';
 import { AppError, configurationError } from '../errors.js';
 import { COLLECTIONS, PAYMENT_STATUS, REGISTRATION_STATUS } from '../config/constants.js';
-import { getAuthorizedRegistration } from './registration-access.js';
+import { registrationHasRecoveryToken, getAuthorizedRegistration } from './registration-access.js';
 
 const PAYLOAD_PREFIX = 'vyora26:t:';
 const VIEW_TOKEN_PREFIX = 'vyora26:v:';
@@ -67,6 +67,7 @@ export function createTicketService({
   getSigningSecret,
   clock = () => Date.now(),
   random = randomBytes,
+  canIssue = () => true,
 }) {
   function derived(registrationDocId, version = 0) {
     const payload = ticketPayloadForRegistration(registrationDocId, signingSecret(getSigningSecret), version);
@@ -93,7 +94,7 @@ export function createTicketService({
     };
   }
 
-  async function issueForRegistrationRef(registrationRef) {
+  async function issueForRegistrationRef(registrationRef, participantHash) {
     const ticketRef = db.collection(COLLECTIONS.tickets).doc(registrationRef.id);
     const candidateTicketId = ticketId(random);
     const result = await db.runTransaction(async (transaction) => {
@@ -102,10 +103,16 @@ export function createTicketService({
         throw new AppError('REGISTRATION_NOT_FOUND', 'The registration could not be found.', 404);
       }
       const registration = registrationSnapshot.data();
+      if (participantHash !== undefined && !registrationHasRecoveryToken(registration, participantHash)) {
+        throw new AppError('REGISTRATION_NOT_FOUND', 'The registration could not be found.', 404);
+      }
       assertConfirmed(registration);
       const existing = existingTicketSnapshot.data();
       const credential = derived(registrationRef.id, existing?.credentialVersion || 0);
       if (existing) {
+        if (!existing.active || existing.registrationId !== registration.registrationId) {
+          throw new AppError('TICKET_NOT_AVAILABLE', 'The ticket is inactive.', 409);
+        }
         if (existing.registrationDocId !== registrationRef.id || existing.qrTokenHash !== credential.hash) {
           throw configurationError('The stored ticket does not match the configured ticket credential.');
         }
@@ -126,6 +133,7 @@ export function createTicketService({
         return { ticket: existing, registration, created: false };
       }
 
+      if (!canIssue()) throw new AppError('SERVICE_PAUSED', 'Ticket issuance is paused.', 503);
       const issuedAt = asTimestamp(clock());
       const ticket = {
         ticketId: candidateTicketId,
@@ -150,7 +158,7 @@ export function createTicketService({
 
   async function participantTicket(registrationId, recoveryTokenHash) {
     const { ref } = await getAuthorizedRegistration(db, registrationId, recoveryTokenHash);
-    const result = await issueForRegistrationRef(ref);
+    const result = await issueForRegistrationRef(ref, recoveryTokenHash);
     return participantResponse(result);
   }
 
@@ -191,40 +199,39 @@ export function createTicketService({
       throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
     }
     const viewTokenHash = ticketTokenHash(viewToken);
-    const snapshot = await db.collection(COLLECTIONS.tickets)
-      .where('viewTokenHash', '==', viewTokenHash)
-      .limit(2)
-      .get();
-    if (snapshot.size !== 1) {
-      throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
-    }
-    const ticketDocument = snapshot.docs[0];
-    const ticket = ticketDocument.data();
-    const stored = Buffer.from(ticket.viewTokenHash, 'hex');
-    const supplied = Buffer.from(viewTokenHash, 'hex');
-    if (stored.length !== supplied.length || !timingSafeEqual(stored, supplied)) {
-      throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
-    }
-    const registrationSnapshot = await db.collection(COLLECTIONS.registrations)
-      .doc(ticket.registrationDocId)
-      .get();
-    if (!registrationSnapshot.exists) {
-      throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
-    }
-    const registration = registrationSnapshot.data();
-    assertConfirmed(registration);
-    const credential = derived(ticket.registrationDocId, ticket.credentialVersion || 0);
-    if (
-      ticket.active !== true
-      || ticket.viewTokenHash !== credential.viewTokenHash
-      || ticket.qrTokenHash !== credential.hash
-      || registration.ticketIssued !== true
-      || registration.ticketId !== ticket.ticketId
-      || ticket.registrationId !== registration.registrationId
-    ) {
-      throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
-    }
-    return participantResponse({ ticket, registration, ticketPayload: credential.payload });
+    // Read the current credential and its holder at the same snapshot across transfers.
+    return db.runTransaction(async tx => {
+      const snapshot = await tx.get(db.collection(COLLECTIONS.tickets)
+        .where('viewTokenHash', '==', viewTokenHash).limit(2));
+      if (snapshot.size !== 1) {
+        throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
+      }
+      const ticketDocument = snapshot.docs[0];
+      const ticket = ticketDocument.data();
+      const stored = Buffer.from(ticket.viewTokenHash, 'hex');
+      const supplied = Buffer.from(viewTokenHash, 'hex');
+      if (stored.length !== supplied.length || !timingSafeEqual(stored, supplied)) {
+        throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
+      }
+      const registrationSnapshot = await tx.get(db.collection(COLLECTIONS.registrations).doc(ticket.registrationDocId));
+      if (!registrationSnapshot.exists) {
+        throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
+      }
+      const registration = registrationSnapshot.data();
+      assertConfirmed(registration);
+      const credential = derived(ticket.registrationDocId, ticket.credentialVersion || 0);
+      if (
+        ticket.active !== true
+        || ticket.viewTokenHash !== credential.viewTokenHash
+        || ticket.qrTokenHash !== credential.hash
+        || registration.ticketIssued !== true
+        || registration.ticketId !== ticket.ticketId
+        || ticket.registrationId !== registration.registrationId
+      ) {
+        throw new AppError('TICKET_VIEW_INVALID', 'The ticket link is invalid.', 404);
+      }
+      return participantResponse({ ticket, registration, ticketPayload: credential.payload });
+    }, { readOnly: true });
   }
 
   async function findByPayload(payload) {
