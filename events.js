@@ -18,7 +18,7 @@ const info = {
   time: 'Time TBA', // TBA — confirm with organisers
   days: [['Arrival & check-in','Welcome from IEEE',0,'Dinner & team introductions',2],
          [1,'Panel discussion',4,5,3,6,7]], // TBA — confirm with organisers
-  hackathon: 'Judging and prizes TBA', // TBA — confirm with organisers
+  hackathon: 'Prize pool: &#8377;10,000.', // TBA — confirm with organisers
   hunt: 'Team sizes TBA', // TBA — confirm with organisers
   prom: 'Entry details TBA', // TBA — confirm with organisers
 };

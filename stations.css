@@ -548,3 +548,29 @@ them washes the red out to pale pink, so they render unfiltered. */
 [data-theme=dark] .blueprint text[fill="#ad1014"] { fill:#e10600 }
 /* Static fallback lettering keeps the printed red punch on dark. */
 [data-theme=dark] .glass:not(.rendered) img { filter:saturate(1.4) }
+
+.event-credits { margin-top:clamp(32px,5vw,80px); display:grid; grid-template-columns:1fr 1.7fr; gap:24px; align-items:center }
+.event-credits p, .info-description .hack-partner { border-left:3px solid #ed1616; padding-left:16px; font:500 clamp(15px,1.15vw,21px)/1.55 var(--sans); text-transform:none }
+.chapter-logos { align-items:center; background:white; display:grid; grid-template-columns:20% repeat(3,1fr); padding:8px; clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px) }
+.chapter-logos img { width:100%; min-width:0; height:clamp(56px,5vw,86px); object-fit:contain; padding-inline:8% }
+.chapter-logos img+img { border-left:1px solid #ddd; padding-inline:0; height:clamp(100px,9vw,156px) }
+@media(max-width:850px) { .event-credits { grid-template-columns:1fr; gap:16px } }
+.hack-partner { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+.hack-partner span:last-child { flex:1 1 130px }
+.hack-partner strong { display:block }
+.hack-partner .iedc-mark {
+  display:block;
+  width:min(100%,clamp(150px,13vw,210px));
+  height:auto;
+  overflow:hidden;
+  background:white;
+  border-radius:6px;
+}
+@media(max-width:540px) { .chapter-logos img+img { height:clamp(56px,20vw,100px) } }
+.prize-pools { display:flex; gap:clamp(16px,4vw,72px); margin:20px 0 0; padding:14px 0 0; border-top:1px solid #ffffff38 }
+.prize-pools div { display:flex; align-items:center; gap:12px; border-left:3px solid var(--red); padding-left:12px }
+.prize-pools dt { font:600 clamp(11px,1vw,16px)/1.3 monospace; text-transform:uppercase }
+.prize-pools dd { margin:0; font:900 italic clamp(23px,2.1vw,36px)/1 var(--sans); letter-spacing:-.04em }
+@media(max-width:760px) {
+  .prize-pools div { flex:1; flex-direction:column; align-items:start; justify-content:space-between; gap:6px }
+}
