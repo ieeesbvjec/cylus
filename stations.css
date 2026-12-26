@@ -15,7 +15,7 @@ body { --blue:var(--ink) }
 .skip:focus { top:8px }
 .detail b {font-weight:inherit}
 .activities button::before { min-height:44px; top:50%; transform:translateY(-50%) }
-.sheet a { min-height:44px; display:inline-flex; align-items:center }
+.indexbar a,.sheet a { min-height:44px; display:inline-flex; align-items:center }
 .sheet .stub a { display:flex; justify-content:center }
 #field h2 { font-size:min(11vw,96px) }
 /* Closed stations form a compact, keyboard-accessible event index. */
@@ -27,6 +27,7 @@ body { --blue:var(--ink) }
   color:var(--ink);
   border-top:1px solid var(--rule);
   background:var(--paper) url(assets/contours.svg) right top/30% auto no-repeat;
+  scroll-margin-top:62px;
   padding-bottom:clamp(20px,3vh,38px);
 }
 .event-intro { padding:clamp(18px,3svh,36px) var(--inset) clamp(14px,2.3svh,28px) }
@@ -40,7 +41,7 @@ body { --blue:var(--ink) }
 #expand-all span,.collapse span { font:350 1.75em/1 var(--sans) }
 #expand-all:hover,.collapse:hover { color:var(--red) }
 .event-unit { position:relative; overflow-anchor:none }
-.event-unit:not(.open) { padding:0 var(--inset) }
+.event-unit:not(.open) { padding:0 var(--inset); scroll-margin-top:62px }
 .row-heading { margin:0; font:inherit }
 .event-toggle {
   width:100%; min-height:clamp(54px,7.95svh,76px); position:relative;
@@ -79,6 +80,8 @@ body { --blue:var(--ink) }
 .info-description p+p { margin-top:.65em }
 .info-links { display:flex; flex-wrap:wrap; gap:22px; margin-top:1em }
 .info-links a { display:inline-flex; align-items:center; min-height:44px; border-bottom:1px solid var(--red); font-size:clamp(12px,1vw,18px) }
+.indexbar:not([inert]) { z-index:6 }
+.indexbar[inert] { visibility:hidden }
 .station { background:var(--stock) }
 .pair-2 .registration i:nth-child(2),.pair-3 .registration i:nth-child(2) { display:none }
 .event-info { scroll-margin-top:20px }
@@ -509,8 +512,8 @@ body { --blue:var(--ink) }
 [data-theme=dark] .blueprint #grid path { stroke:#eae5dc }
 [data-theme=dark] .blueprint text[fill="#181a1f"] { fill:var(--ink) }
 [data-theme=dark] :is(.detail h2,footer i,.activities b,.activities button:hover,.row-act b,.info-title span,.pair-1 .under .next) { color:var(--red) }
-[data-theme=dark] :is(.tickets,.stub a,.days [aria-pressed=true]) { background:var(--red); color:white }
-[data-theme=dark] :is(.tickets,.stub a):hover { background:var(--ink); color:var(--paper) }
+[data-theme=dark] :is(.tickets,.passlink,.stub a,.days [aria-pressed=true]) { background:var(--red); color:white }
+[data-theme=dark] :is(.tickets,.passlink,.stub a):hover { background:var(--ink); color:var(--paper) }
 [data-theme=dark] :is(.sheet,.guide details,.guide ol li,.endline,#main-links button) { border-color:var(--divider) }
 [data-theme=dark] :is(#about,#speakers,#events) { background-color:var(--paper); background-blend-mode:screen }
 [data-theme=dark] .stub { background:#1b1c20; box-shadow:7px 7px var(--red) }

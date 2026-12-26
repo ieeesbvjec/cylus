@@ -9,12 +9,12 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/cylus.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/roboto-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="guide.css">
-  <link rel="stylesheet" href="stations.css">
+  <link rel="stylesheet" href="style.css?v=header-match">
+  <link rel="stylesheet" href="guide.css?v=header-match">
+  <link rel="stylesheet" href="stations.css?v=nav-fix">
   <script src="loop.js" defer></script>
   <script src="events.js" defer></script>
-  <script src="main.js" defer></script>
+  <script src="main.js?v=nav-scroll" defer></script>
 </head>
 <body>
   <a class="skip" href="#about">Skip to event guide</a>
@@ -169,6 +169,12 @@
     </footer>
   </div>
   <div class="guide">
+    <div class="indexbar" role="navigation" aria-label="Event guide">
+      <a class="presenter" href="#home" aria-label="IEEE SB VJEC — Home"><span class="ieee">IEEE</span><span class="divider" aria-hidden="true">|</span><span class="branch">IEEE SB VJEC</span></a>
+      <button type="button" class="hamburger" aria-label="Event guide menu" aria-expanded="false" aria-controls="guide-links"><span></span></button>
+      <div id="guide-links"><a href="#home">Home</a><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
+      <a class="passlink" href="#tickets">Get tickets ↗</a>
+    </div>
     <section id="about" class="sheet">
       <div class="label">01 / About the event</div>
       <div class="split">
