@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101113">
+  <meta name="color-scheme" content="dark">
+  <title>CYLUS — IEEE SB VJEC</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/cylus.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/roboto-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=header-match">
+  <link rel="stylesheet" href="guide.css?v=header-match">
+  <link rel="stylesheet" href="stations.css?v=nav-fix">
+  <script src="loop.js" defer></script>
+  <script src="events.js" defer></script>
+  <script src="main.js?v=nav-scroll" defer></script>
+</head>
+<body>
+  <a class="skip" href="#about">Skip to event guide</a>
+  <main>
+  <div class="landing" id="home">
+    <div class="contour top" aria-hidden="true"></div>
+    <div class="contour bottom" aria-hidden="true"></div>
+    <div class="slash left" aria-hidden="true"></div>
+    <div class="slash right" aria-hidden="true"></div>
+
+    <header>
+      <div class="presenter">
+        <span class="ieee">IEEE</span> <span class="divider" aria-hidden="true">|</span> <span class="branch">IEEE SB VJEC</span>
+      </div>
+      <button type="button" class="hamburger" aria-label="Main menu" aria-expanded="false" aria-controls="main-links"><span></span></button>
+      <nav id="main-links" aria-label="Main">
+        <button type="button" class="home" aria-current="page">Home</button>
+        <button type="button" data-panel="about">About</button>
+        <button type="button" data-panel="events">Events</button>
+        <button type="button" data-panel="schedule">Schedule</button>
+        <button type="button" class="compact-link" data-panel="speakers">Speakers</button>
+        <button type="button" class="compact-link" data-panel="field">Trek</button>
+        <button type="button" data-panel="contact">Contact</button>
+        <i class="indicator" aria-hidden="true"></i>
+      </nav>
+      <div class="ticket-wrap">
+        <span class="system-id">SYS_01&nbsp; // &nbsp;VJEC</span>
+        <a class="tickets" href="/registration">
+          Get tickets
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <section class="poster" aria-labelledby="title">
+      <svg class="art blueprint" viewBox="0 0 1600 900" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="96" height="57" x="32" y="49" patternUnits="userSpaceOnUse">
+            <path d="M0 57V0H96" fill="none" stroke="#28365e" stroke-width=".65" opacity=".16"/>
+          </pattern>
+          <radialGradient id="fade"><stop stop-color="white"/><stop offset=".68" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+          <mask id="grid-mask"><ellipse cx="780" cy="390" rx="640" ry="329" fill="url(#fade)"/></mask>
+          <path id="plus" d="M-6 0H6M0-6V6" fill="none" stroke="currentColor" stroke-width=".8"/>
+          <g id="target" stroke="currentColor" stroke-width=".6" fill="none">
+            <circle r="5.6"/><path d="M-13 0H13M0-12V12"/>
+          </g>
+          <pattern id="stipples" width="5.1" height="5.1" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r=".86" fill="#555357"/>
+          </pattern>
+          <mask id="dots-fade"><ellipse cx="1374" cy="242" rx="99" ry="93" fill="url(#fade)"/></mask>
+          <marker id="arrow" markerWidth="10" markerHeight="8" orient="auto" refX="0" refY="4">
+            <path d="M10 0 0 4 10 8 7 4Z" fill="currentColor"/>
+          </marker>
+          <marker id="end" markerWidth="10" markerHeight="8" orient="auto" refX="10" refY="4">
+            <path d="M0 0 10 4 0 8 3 4Z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <path fill="url(#grid)" mask="url(#grid-mask)" d="M160 100H1420V712H160Z"/>
+        <path fill="url(#stipples)" opacity=".26" mask="url(#dots-fade)" d="M1240 150H1490V345H1240Z"/>
+        <g class="rules">
+          <path opacity=".14" d="M196 286V676M236 448H1499M300 159H1038M457 221H1144M325 277H1362M656 112V664M800 104V720M895 152V547M1185 272V644"/>
+          <path opacity=".52" d="M1013.7 138V488M772.5 211V254M828 214V253M761 239.4H839M154 312H218M154 645.7H194M1482 405V483M1428 416H1489M1428 472H1489M560 212H571M662 212H672M560 225H571M891 214H898M236 387H248M648 655H694"/>
+          <path d="M160 312.5V645.5M1482 416.2V471.8" marker-start="url(#arrow)" marker-end="url(#end)"/>
+          <use href="#plus" x="260" y="161"/><use href="#plus" x="1038.5" y="161"/>
+          <use href="#plus" transform="translate(652 157) scale(.45)"/><use href="#plus" transform="translate(894 157) scale(.55)"/>
+          <use href="#plus" transform="translate(690 655) scale(.56)"/>
+          <use href="#plus" transform="translate(1453 448) scale(.7)"/>
+          <use href="#target" x="196" y="448" opacity=".3"/><use href="#target" x="800" y="239.3" opacity=".5"/>
+          <use href="#target" x="1572" y="472" opacity=".65"/>
+        </g>
+        <g class="specs">
+          <text x="577" y="215">TOROIDAL LOOP</text>
+          <text x="577" y="228">CHROME / GLASS</text>
+          <text x="785" y="235">R 600</text>
+          <text x="911" y="217.5">AXIS A–A</text>
+          <text transform="translate(154 482) rotate(-90)" font-size="14">Ø 1200</text>
+          <text transform="translate(1476 462) rotate(-90)" font-size="11">±0.00</text>
+          <text x="195" y="677" fill="#181a1f" font-size="9.2">VOL.01</text>
+          <text x="627" y="661" fill="#ad1014" font-size="5.5">03 +</text>
+        </g>
+        <g class="leaders">
+          <path d="M287 203 312.6 164.4H550M1050.7 223 1093 164.4H1233.5M575.5 627.5 551 689.4H357.5M1335 624 1372 543M1295 651.5H1452"/>
+          <circle cx="338.3" cy="164.4" r="2"/><circle cx="549" cy="163.5" r="1.1" class="red"/>
+          <circle cx="1050.7" cy="223" r="2"/><circle cx="1093" cy="164.4" r="1.9"/>
+          <circle cx="575.5" cy="627.5" r="2.2"/><circle cx="358" cy="689.4" r="1.6"/>
+          <circle cx="1335" cy="624" r="2"/><circle cx="1297" cy="651.5" r="2" class="red"/>
+        </g>
+      </svg>
+
+      <img class="art" src="assets/burst.svg" alt="">
+      <h1 id="title">CYLUS</h1>
+      <img class="art" src="assets/cuts.svg" alt="">
+      <div class="glass" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 520px)" srcset="assets/glass-mobile.webp">
+          <img id="glass-map" src="assets/glass.webp" fetchpriority="high" width="1260" height="546" alt="">
+        </picture>
+        <canvas id="ribbon"></canvas>
+      </div>
+      <svg class="art trace" viewBox="0 0 1600 900" aria-hidden="true">
+        <defs>
+          <linearGradient id="signal" gradientUnits="userSpaceOnUse" x1="510" x2="1400">
+            <stop stop-color="#e00100" stop-opacity="0"/>
+            <stop offset=".13" stop-color="#c60909" stop-opacity=".68"/>
+            <stop offset=".52" stop-color="#c60b0a"/>
+            <stop offset=".8" stop-color="#cb0504"/>
+            <stop offset="1" stop-color="#d90000" stop-opacity=".72"/>
+          </linearGradient>
+          <path id="route" d="M519 491C642 554 737 593 858 633C960 667 1067 680 1164 642C1273 600 1363 495 1399 385"/>
+        </defs>
+        <use href="#route" stroke="url(#signal)" stroke-width=".8" opacity=".78"/>
+        <use class="flow" href="#route" stroke="url(#signal)" stroke-width="4.1" stroke-linecap="round" stroke-dasharray=".15 8.8"/>
+        <g transform="translate(1399 385)">
+          <circle r="21.5" stroke="#45342c" stroke-width=".6" opacity=".55" stroke-dasharray="25 3 12 4"/>
+          <path stroke="#c40000" stroke-width=".55" d="M-33-2 47 5M-5 28 5-25"/>
+          <path class="spark" fill="#e10600" d="M3-18C1-5 4-2 19 2 3 2 1 4-3 19-1 4-5 2-19-2-4-2-1-5 3-18Z"/>
+        </g>
+        <circle cx="287" cy="203" r="2.5" fill="#003899"/>
+      </svg>
+
+      <div class="activities" role="group" aria-label="Featured events"></div>
+      <div class="edition" aria-hidden="true">
+        <span>SYS. 01<br>— VOL.01</span>
+        <span>One loop / Eight stations<br>Build. Explore. Celebrate.</span>
+        <i class="barcode"></i>
+        <span>CYLUS VOL.01</span>
+        <span>SYS. 01<br>— VOL.01</span>
+      </div>
+      <span class="serial" aria-hidden="true">SYS. 01 / VJEC<br>08 STATIONS</span>
+    </section>
+
+    <footer>
+      <div class="motto"><span>Build<i>.</i> Explore<i>.</i> Celebrate<i>.</i></span></div>
+      <div class="baseline" aria-hidden="true"></div>
+      <div class="detail date">
+        <h2>Date</h2>
+        <p><b data-info="date"></b><i>.</i></p>
+        <span></span>
+      </div>
+      <div class="detail venue">
+        <svg viewBox="0 0 26 55" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M13 34C10 27 2.5 18 2.5 11.5a10.5 10.5 0 1 1 21 0C23.5 18 16 27 13 34ZM13 38v13"/>
+          <circle cx="13" cy="11.5" r="4.8"/>
+        </svg>
+        <h2>Venue</h2>
+        <p><b data-info="venue"></b><i>.</i></p>
+        <span></span>
+      </div>
+      <div class="coordinates"><span>01</span><span></span></div>
+      <div class="copyright">© IEEE <em>—</em> SB VJEC</div>
+      <div class="code"><i class="barcode"></i>CYLUS-VJEC-01</div>
+    </footer>
+  </div>
+  <div class="guide">
+    <div class="indexbar" role="navigation" aria-label="Event guide">
+      <a class="presenter" href="#home" aria-label="IEEE SB VJEC — Home"><span class="ieee">IEEE</span><span class="divider" aria-hidden="true">|</span><span class="branch">IEEE SB VJEC</span></a>
+      <button type="button" class="hamburger" aria-label="Event guide menu" aria-expanded="false" aria-controls="guide-links"><span></span></button>
+      <div id="guide-links"><a href="#home">Home</a><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
+      <a class="passlink" href="/registration">Get tickets ↗</a>
+    </div>
+    <section id="about" class="sheet">
+      <div class="label">01 / About the event</div>
+      <div class="split">
+        <h2>Inside<br>CYLUS<span>.</span></h2>
+        <div><p class="lead">How much can you fit into two days with a group of engineers?</p>
+          <p data-info="about"></p>
+          <a href="#events">Explore the eight stations ↓</a>
+        </div>
+      </div>
+    </section>
+    <section id="events" aria-label="One loop, eight stations">
+      <div class="event-intro">
+        <div class="label">02 / Featured events</div>
+        <div class="event-heading">
+          <h2>Eight stations<span>.</span></h2>
+          <p>One loop. Three acts. Eight ways in.</p>
+          <button type="button" id="expand-all" aria-controls="station-list">Expand all <span aria-hidden="true">+</span></button>
+        </div>
+      </div>
+      <div class="panels" id="station-list"></div>
+    </section>
+    <section id="schedule" class="sheet">
+      <div class="label">03 / Proposed itinerary — still being confirmed</div>
+      <div class="split">
+        <div><h2>Programme<span>.</span></h2>
+          <p>Choose a day to see the plan. Dates and session times are still being confirmed.</p>
+          <div class="days" role="group" aria-label="Program day"><button aria-pressed="true" aria-controls="day1">Day 01</button><button aria-pressed="false" aria-controls="day2">Day 02</button></div>
+        </div>
+        <div aria-live="polite">
+          <ol id="day1"></ol>
+          <ol id="day2" hidden></ol>
+        </div>
+      </div>
+    </section>
+    <section id="speakers" class="sheet split">
+      <div><div class="label">04 / Guest sessions</div><h2>Speakers<span>.</span></h2></div>
+      <div><p class="lead">Who’s joining us?</p><p data-info="speakers"></p>
+      <a href="mailto:?subject=CYLUS%20speaker%20proposal">Propose a talk ↗</a></div>
+    </section>
+    <section id="field" class="sheet">
+      <div class="label">05 / Field guide</div>
+      <h2>Paithalmala<span>.</span></h2>
+      <p data-info="field"></p><p data-info="logistics"></p>
+      <details><summary>What to pack</summary><p data-info="pack"></p></details>
+      <svg id="ridge" viewBox="0 0 1200 300" aria-hidden="true"></svg>
+    </section>
+    <section id="tickets" class="sheet split">
+      <div><div class="label">06 / Registration</div><h2>Tickets<span>.</span></h2>
+      <p data-info="registration"></p></div>
+      <div class="stub"><div>CYLUS <small>IEEE &nbsp; / &nbsp; Admission</small></div>
+      <div>IEEE member <b data-info="member"></b></div><div>Non-member <b data-info="guest"></b></div>
+      <a href="mailto:?subject=CYLUS%20ticket%20enquiry">Ask about tickets ↗</a></div>
+    </section>
+    <section id="contact" class="sheet"><div class="label">07 / Contact</div>
+      <div class="split"><h2>Get in touch<span>.</span></h2><div><a href="mailto:"> ↗</a><p data-info="address"></p></div></div>
+      <div class="endline"><span>© IEEE SB VJEC</span><a href="#home">Back to top ↑</a></div>
+    </section>
+  </div>
+  </main>
+  <!-- Gooey metaball filter shared by the liquid panel meniscus. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" result="sharp"/>
+        <feComposite in="SourceGraphic" in2="sharp" operator="atop"/>
+      </filter>
+    </defs>
+  </svg>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 380" fill="none" stroke="#59617a" stroke-width=".65" opacity=".28">
+  <defs>
+    <path id="lower" d="M67-20C72 63 116 56 164 123S262 133 317 177C378 226 378 301 424 341S491 360 529 317"/>
+    <path id="middle" d="M106-31C109 46 144 37 181 98S271 124 327 153C381 179 396 247 432 285S495 294 533 249"/>
+    <path id="upper" d="M146-56C136 28 170 26 198 77S271 101 338 133C399 162 401 212 445 239S492 222 558 161"/>
+    <path id="ridge" d="M191-54C179 30 209 71 276 88S355 105 399 148S446 212 491 156Q520 119 545 118"/>
+  </defs>
+  <use href="#lower"/><use href="#lower" transform="translate(11 -9)"/><use href="#lower" transform="translate(21 -16)"/>
+  <use href="#middle"/><use href="#middle" transform="translate(10 -6)"/><use href="#middle" transform="translate(18 -13)"/>
+  <use href="#upper"/><use href="#upper" transform="translate(14 -6)"/><use href="#upper" transform="translate(28 -12)"/>
+  <use href="#ridge"/><use href="#ridge" transform="translate(15 -12)"/>
+  <path d="M218-22C212 64 309 73 358 96S426 155 466 131Q500 95 523 86"/>
+  <path d="M249-17C238 59 322 72 363 86S433 137 466 109T537 60" opacity=".52"/>
+  <path d="M272-12Q250 53 379 78T512 67"/>
+  <circle cx="462" cy="97" r="5.5" stroke="black"/>
+  <path d="M448 97h25m-11-10v22" stroke="black" stroke-width="1"/>
+</svg>

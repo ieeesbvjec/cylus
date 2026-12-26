@@ -135,6 +135,7 @@ function Navbar({ activeSection, isRegistration, isStandalone, onSectionNavigate
         <span>VYORA<span className="brand-apostrophe">'</span>26</span>
       </a>
       <nav className="desktop-nav" aria-label="Main navigation">
+        <a href="/cylus-landing/index.html">CYLUS</a>
         {publicSections.map(({ label, id }) => (
           <a key={id} href={isStandalone ? `/#${id}` : `#${id}`} className={selectedSection === id ? 'active' : undefined} aria-current={!isStandalone && activeSection === id ? 'location' : undefined} onClick={() => { if (!isStandalone) onSectionNavigate(id); }}>{label}</a>
         ))}
@@ -152,6 +153,7 @@ function Navbar({ activeSection, isRegistration, isStandalone, onSectionNavigate
       </button>
       <nav id="mobile-navigation" className={`mobile-nav ${menuOpen ? 'is-open' : ''}`} aria-label="Mobile navigation" inert={!menuOpen}>
         <span className="mobile-nav-heading">// SELECT DESTINATION</span>
+        <a href="/cylus-landing/index.html"><span className="nav-index">00</span>CYLUS<span className="nav-arrow">→</span></a>
         {publicSections.map(({ label, id }, index) => (
           <a key={id} href={isStandalone ? `/#${id}` : `#${id}`} className={selectedSection === id ? 'active' : undefined} aria-current={!isStandalone && activeSection === id ? 'location' : undefined} onClick={() => { setMenuOpen(false); if (!isStandalone) onSectionNavigate(id); }}>
             <span className="nav-index">0{index + 1}</span>{label}<span className="nav-arrow">→</span>

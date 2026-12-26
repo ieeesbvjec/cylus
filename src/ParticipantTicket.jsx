@@ -34,7 +34,7 @@ export default function ParticipantTicket({ ticket, loading, error, onRetry }) {
   };
 
   return <section className="participant-ticket" aria-labelledby="participant-ticket-title">
-    <div className="ticket-header"><span>VYORA '26</span><strong id="participant-ticket-title">ENTRY TICKET</strong><small>09—10 OCT 2026 · VJEC CHEMPERI</small></div>
+    <div className="ticket-header"><span>CYLUS 2026</span><strong id="participant-ticket-title">ENTRY TICKET</strong><small>09—10 OCT 2026 · VJEC CHEMPERI</small></div>
     <div className="ticket-body">
       <div className="ticket-identity"><span>PARTICIPANT</span><strong>{ticket.participant.fullName}</strong><span>REGISTRATION</span><b>{ticket.participant.registrationId}</b><span>WORKSHOP</span><b>{workshopLabels[ticket.participant.workshopId] || ticket.participant.workshopId}</b><span>TICKET</span><b>{ticket.ticketId}</b></div>
       <div className="ticket-qr">{qrImage ? <img src={qrImage} alt={`QR ticket for ${ticket.participant.fullName}`} /> : <div className="ticket-spinner" aria-label="Rendering QR code" />}</div>

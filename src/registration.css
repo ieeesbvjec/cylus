@@ -220,3 +220,69 @@
   .ticket-body { grid-template-columns: 1fr; }
   .ticket-qr { width: min(300px,100%); margin: auto; }
 }
+
+/* CYLUS entry pass. Keep the generated QR on an unfiltered white surface. */
+.participant-ticket {
+  width: min(520px, 100%);
+  background: linear-gradient(135deg, #111317, #050506 65%);
+  color: #f7f5f1;
+  border: 1px solid #a9a9a9;
+  box-shadow: inset 0 0 0 4px #09090b, inset 0 0 0 5px #48484c, 5px 5px 0 #c90012;
+  overflow-wrap: anywhere;
+}
+.participant-ticket .ticket-header {
+  background: transparent;
+  color: #fff;
+  border-bottom: 1px solid #555;
+  grid-template-columns: 1fr auto;
+  padding: 1.4rem 1.5rem;
+}
+.participant-ticket .ticket-header > span { color: #fff; font-size: 1.3rem; }
+.participant-ticket .ticket-header > strong { color: #ff3345; }
+.participant-ticket .ticket-header small { color: #bfbfc5; }
+.participant-ticket .ticket-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 1.5rem;
+  gap: 1.2rem;
+}
+.participant-ticket .ticket-qr {
+  order: -1;
+  width: min(290px, 100%);
+  margin: 0 auto;
+  padding: .5rem;
+  background: white;
+  border: 2px solid #fff;
+  outline: 2px solid #d41024;
+  outline-offset: 4px;
+}
+.participant-ticket .ticket-identity {
+  border: 1px solid #555;
+  padding: .9rem 1rem;
+  background: #0b0c0f;
+}
+.participant-ticket .ticket-identity span { color: #b9bac2; }
+.participant-ticket .ticket-identity b,
+.participant-ticket .ticket-identity strong { color: #fff; }
+.participant-ticket .ticket-instructions {
+  background: #111216;
+  border-top: 1px solid #555;
+  color: #dddde3;
+}
+.participant-ticket .ticket-instructions strong { color: #ff5260; }
+.participant-ticket .ticket-download,
+.participant-ticket.ticket-error button {
+  background: #c90019;
+  color: white;
+  border-color: #ff4354;
+}
+.participant-ticket .ticket-download:focus-visible,
+.participant-ticket.ticket-error button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.participant-ticket .ticket-download-error { color: #ff9da7; }
+.participant-ticket.ticket-loading, .participant-ticket.ticket-error { color: #f7f5f1; }
+@media (max-width: 620px) {
+  .participant-ticket .ticket-body { padding: 1.15rem; }
+  .participant-ticket .ticket-header { grid-template-columns: 1fr auto; padding: 1rem; }
+  .participant-ticket .ticket-header > strong { grid-row: span 2; }
+}

@@ -41,5 +41,5 @@ export default function TicketPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  return <main className="registration-page ticket-view-page" id="main-content"><div className="registration-container ticket-view-container"><div className="ticket-view-heading"><span>// SECURE TICKET VIEW</span><h1>YOUR VYORA'26 TICKET</h1><p>This link can only display this ticket. It cannot change your registration or payment.</p></div>{state === 'loading' && <ParticipantTicket loading />}{state === 'error' && <ParticipantTicket error={message} onRetry={load} />}{state === 'ready' && <ParticipantTicket ticket={ticket} />}</div></main>;
+  return <main className="registration-page ticket-view-page" id="main-content"><div className="registration-container ticket-view-container"><div className="ticket-view-heading"><span>// SECURE TICKET VIEW</span><h1>YOUR CYLUS 2026 TICKET</h1><p>This link can only display this ticket. It cannot change your registration or payment.</p></div>{state === 'loading' && <ParticipantTicket loading />}{state === 'error' && <ParticipantTicket error={message} onRetry={load} />}{state === 'ready' && <ParticipantTicket ticket={ticket} />}</div></main>;
 }
