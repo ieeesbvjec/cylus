@@ -111,6 +111,7 @@ test('duplicate delivery after SENT is a no-op and retry count is bounded', asyn
   });
   const limited = await successful.retryByRegistrationId('VYR26-00000000000000000005');
   assert.equal(limited.outcome, 'RETRY_LIMIT_REACHED');
+  assert.deepEqual(limited, { outcome: 'RETRY_LIMIT_REACHED', attempts: 3 });
   assert.equal(calls, 1);
 });
 
@@ -228,4 +229,16 @@ test('resend failures are safe and retries do not change normal email state', as
   assert.deepEqual(await email.resendByRegistrationId(emailRegistrationId, requestA, resendAdmin), { outcome: 'SENT' });
   assert.equal(keys[0], keys[1]);
   assert.deepEqual((await ref.get()).data(), before);
+});
+
+test('uncertain delivery beyond safe replay window stops for review', async () => {
+  const ref = await seedConfirmed();
+  const issued = await ticketService.issueForRegistrationRef(ref);
+  await ref.update({ confirmationEmail: { status: 'SENDING', attempts: 1,
+    lastAttemptAt: Timestamp.fromMillis(now - 86400000), leaseExpiresAt: Timestamp.fromMillis(now - 1000) } });
+  let sends = 0;
+  const email = createConfirmationEmailService({ db, ticketService, clock: () => now,
+    provider: { send: async () => { sends++; } }, getPublicBaseUrl: () => 'https://example.com' });
+  assert.equal((await email.sendForRegistrationRef(ref, issued, { allowRetry: true })).outcome, 'REVIEW_REQUIRED');
+  assert.equal(sends, 0);
 });

@@ -42,6 +42,7 @@ export function createConfirmationEmailService({
   getPublicBaseUrl,
   clock = () => Date.now(),
   logger = console,
+  canDeliver = () => true,
 }) {
   async function deliver(registration, issued, idempotencyKey) {
     const content = confirmationEmailContent({ registration,
@@ -71,9 +72,14 @@ export function createConfirmationEmailService({
       if (state.status === 'FAILED' && !allowRetry) return { outcome: 'FAILED', state, registration };
       if ((state.attempts || 0) >= MAX_ATTEMPTS) return { outcome: 'RETRY_LIMIT_REACHED', state, registration };
 
+      const firstAttemptAt = state.firstAttemptAt || state.lastAttemptAt;
+      if (state.attempts && (!firstAttemptAt || nowMillis - firstAttemptAt.toMillis() >= 23 * 3600_000)) {
+        return { outcome: 'REVIEW_REQUIRED', state, registration };
+      }
       const now = Timestamp.fromMillis(nowMillis);
       const next = {
         status: 'SENDING',
+        firstAttemptAt: firstAttemptAt || now,
         ...(state.deliveryVersion ? { deliveryVersion: state.deliveryVersion } : {}),
         attempts: (state.attempts || 0) + 1,
         sentAt: state.sentAt || null,
@@ -98,14 +104,17 @@ export function createConfirmationEmailService({
       const now = timestamp(clock);
       transaction.update(registrationRef, {
         confirmationEmail: { ...state, ...update, leaseExpiresAt: null },
+        ...(update.status === 'SENT' ? { fulfillmentAt: null, fulfillmentOutcome: 'SENT', fulfillmentLease: null }
+          : { fulfillmentAt: Timestamp.fromMillis(now.toMillis() + 120_000) }),
         updatedAt: now,
       });
     });
   }
 
   async function sendForRegistrationRef(registrationRef, issued, { allowRetry = false } = {}) {
+    if (!canDeliver()) return { outcome: 'PAUSED' };
     const claimed = await claim(registrationRef, issued, allowRetry);
-    if (claimed.outcome !== 'CLAIMED') return claimed;
+    if (claimed.outcome !== 'CLAIMED') return { outcome: claimed.outcome, attempts: claimed.state.attempts || 0 };
     const attempt = claimed.state.attempts;
     const version = issued.ticket.credentialVersion || 0;
     try {
@@ -157,6 +166,7 @@ export function createConfirmationEmailService({
 
   async function resendByRegistrationId(registrationId, input, admin) {
     assertAdmin(admin);
+    if (!canDeliver()) throw new AppError('SERVICE_PAUSED', 'Email delivery is paused.', 503);
     if (!input || typeof input !== 'object' || Array.isArray(input)
       || Object.keys(input).length !== 1 || typeof input.requestId !== 'string'
       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.requestId)) {
@@ -191,6 +201,7 @@ export function createConfirmationEmailService({
         throw new AppError('INVALID_EMAIL_RESEND', 'The current ticket changed. Review it again.', 409);
       }
       if ((previous?.attempts || 0) >= MAX_ATTEMPTS) return { outcome: 'RETRY_LIMIT_REACHED' };
+      if (previous && now.toMillis() - previous.createdAt.toMillis() >= 23 * 3600_000) return { outcome: 'REVIEW_REQUIRED' };
       const attempt = (previous?.attempts || 0) + 1;
       tx.set(claimRef, { action: 'TICKET_EMAIL_RESEND_CLAIM', registrationDocId: ref.id,
         registrationId, performedBy: admin.uid, requestId, createdAt: now,
