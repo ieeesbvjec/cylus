@@ -63,11 +63,7 @@ details[open] summary::after { content:'âˆ’' }
 .hamburger,.compact-link { display:none }
 @media (max-width:1024px), (orientation:portrait) {
   header { align-items:center; gap:clamp(6px,2vw,16px); left:4%; right:4% }
-  header .presenter { transform:none; height:auto; font-size:clamp(4px,1.24vw,8px) }
-  header .ieee { font-size:3.76em; line-height:1.1; padding-right:.32em; border-width:1px }
-  header .ieee img { width:1em; margin-right:.06em }
-  header .branch { font-size:1.9em; margin-left:.55em; gap:.38em }
-  header .branch img { width:2.45em; height:2.45em }
+  header .presenter { transform:none; height:40px; font-size:clamp(10px,3vw,17px); gap:.35em }
   .ticket-wrap { margin-left:auto }
   .system-id { display:none }
   header .tickets { transform:none; width:clamp(92px,27vw,155px); height:44px; font-size:clamp(10px,2.75vw,15px); gap:.45em }

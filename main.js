@@ -1,31 +1,3 @@
-const themeSwitches = document.querySelectorAll('.theme-switch');
-function applyTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#101113' : '#faf7f2';
-  for (const image of document.querySelectorAll('.row-sketch img')) {
-    image.src = previewURL(image.dataset.event, dark);
-  }
-  for (const button of themeSwitches) {
-    button.setAttribute('aria-pressed', String(dark));
-    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
-  }
-}
-applyTheme(document.documentElement.dataset.theme === 'dark');
-// The theme switch pours a liquid blob out of the clicked button (or its
-// centre for keyboard activation) — see theme-blob.js.
-for (const button of themeSwitches) button.addEventListener('click', e => {
-  const rect = button.getBoundingClientRect();
-  const fromPointer = e.clientX > 0 || e.clientY > 0;
-  CylusBlob.toggle(
-    fromPointer ? e.clientX : rect.left + rect.width / 2,
-    fromPointer ? e.clientY : rect.top + rect.height / 2,
-    goingDark => {
-      applyTheme(goingDark);
-      try { localStorage.setItem('cylus-theme', goingDark ? 'dark' : 'light'); } catch {}
-    }
-  );
-});
-
 const nav = document.querySelector('nav');
 const indicator = nav.querySelector('.indicator');
 const home = nav.querySelector('.home');
@@ -173,7 +145,7 @@ const chipIcons={
   disc:'M12 2a10 10 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M5 12q1 -5 6 -7',
   star:'M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1Z'
 };
-const ieeeMark='<span class="mark"><img src="assets/ieee.svg?v=blue-diamond" width="40" height="40" alt="">IEEE</span>';
+const ieeeMark='<span class="mark">IEEE</span>';
 function masthead(i) {
   if(i<2) return `<div class="mast">
     <a class="signature" href="#home">${ieeeMark}<span>CYLUS <i></i><small>IEEE Student Branch VJEC</small></span></a>
@@ -185,7 +157,7 @@ function masthead(i) {
     <span>CYLUS <em>/</em> IEEE — Sections 07—08</span></div>`;
 }
 
-function station(s,i) {
+function stationBody(s,i) {
   const buttons=i===5?`<div class="tiles" role="group" aria-label="Move the red tile">${repeat(18,k=>
     `<button aria-label="Tile ${k+1}" aria-pressed="${k===7}"></button>`)}</div>`:'';
   const icons=s.icons.split(' ');
@@ -194,10 +166,7 @@ function station(s,i) {
   const footer=i<4?`<span>16:9 &nbsp; — &nbsp; Section ${number(i)}</span>`:i<6?'<a href="#home">CYLUS <em>/</em> IEEE</a>':
     i===6?`<a href="${link(i+1)}">08 / ${stations[i+1].name} →</a>`:
     '<a href="#schedule">See the programme ↓</a><a href="#tickets">Get tickets ↗</a>';
-  return `<article class="event-unit" id="station-${s.id}">
-    ${eventRow(s,i)}
-    <div class="station-body" id="${s.id}-body">
-    <div class="pour">
+  return `<div class="pour">
     <div class="station pair-${Math.floor(i/2)+1}">
     <div class="registration" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     ${masthead(i)}
@@ -205,7 +174,6 @@ function station(s,i) {
     <div class="act">${acts[s.act]}</div>
     <div class="theme">${s.theme}</div>
     ${posterTitle(s,i)}
-    ${i<2?chromeRing(i):''}
     <p class="hook">${s.hook}</p>
     <ul class="chips">${chips}</ul>
     <div class="drawing" data-scene="${i}">${buttons}</div>
@@ -220,21 +188,20 @@ function station(s,i) {
     </div>
     ${eventInfo(s,i)}
     <i class="meniscus" aria-hidden="true"></i>
-    </div>
-    </div>
-  </article>`;
+    </div>`;
 }
-$('.panels').innerHTML=stations.map(station).join('');
+$('.panels').innerHTML=stations.map((s,i)=>`
+  <article class="event-unit" id="station-${s.id}">
+    ${eventRow(s,i)}
+    <div class="station-body" id="${s.id}-body"></div>
+  </article>`).join('');
 
-function previewURL(id, dark = document.documentElement.dataset.theme === 'dark') {
-  return 'assets/preview-' + id + (dark ? '-dark' : '') + '.webp';
-}
 function eventRow(s,i) {
   const [act,action]=acts[s.act].split(" — ");
   return `<h3 class="row-heading">
     <button type="button" class="event-toggle" aria-expanded="false" aria-controls="${s.id}-body" aria-label="${s.name}">
       <span class="row-number">${number(i)}</span>
-      <span class="row-sketch" aria-hidden="true"><img data-event="${s.id}" src="${previewURL(s.id)}" alt="" decoding="async"></span>
+      <span class="row-sketch" aria-hidden="true"><img data-event="${s.id}" alt="" decoding="async"></span>
       <span class="row-title">${s.name}</span>
       <span class="row-theme">${s.theme}</span>
       <span class="row-act"><b>${act}</b> / ${action}</span>
@@ -261,6 +228,14 @@ function eventInfo(s,i) {
 }
 
 function setOpen(unit,open) {
+  const body=unit.querySelector('.station-body');
+  if(open && !body.firstElementChild) {
+    const i=units.indexOf(unit);
+    body.innerHTML=stationBody(stations[i],i);
+    observer.observe(body.querySelector('.station'));
+    prepare.observe(body.querySelector('.drawing'));
+  }
+  if(open) loadArt();
   unit.classList.toggle('open',open);
   unit.querySelector('.event-toggle').setAttribute('aria-expanded',String(open));
 }
@@ -307,35 +282,62 @@ function switchPanel(unit) {
 events.addEventListener('click',e=>{
   const toggle=e.target.closest('.event-toggle,.collapse');
   if(toggle) switchPanel(toggle.closest('.event-unit'));
+  const tile=e.target.closest('.tiles button');
+  if(tile) {
+    $('.tiles [aria-pressed=true]').setAttribute('aria-pressed','false');
+    tile.setAttribute('aria-pressed','true');
+  }
 });
 events.addEventListener('keydown',e=>{
   const unit=e.target.closest('.event-unit.open');
   if(e.key==='Escape' && unit) switchPanel(unit);
 });
-for (const tile of all('.tiles button')) tile.onclick=()=>{
-  $('.tiles [aria-pressed=true]').setAttribute('aria-pressed','false');
-  tile.setAttribute('aria-pressed','true');
-};
-// Reserve the whole drawing box up front. Build detailed paths only as
-// the visitor approaches a panel, including jumps through the directory.
-function drawPlate(target) {
-  if (target.id==='ridge') {
-    target.innerHTML=terrain(1200,300);
-  } else {
-    const i=Number(target.dataset.scene);
-    target.insertAdjacentHTML('afterbegin',scene(stations[i],i));
-  }
-  prepare.unobserve(target);
-  pending.delete(target);
+// Warm up the artwork as the event list approaches. Deep links can request
+// a panel before the list itself ever enters the viewport.
+let artScript;
+const queued=new Set();
+function loadArt() {
+  if(artScript) return;
+  artScript=document.createElement('script');
+  artScript.src='scenes.js';
+  artScript.onload=()=>{
+    queued.forEach(drawPlate);
+    queued.clear();
+  };
+  artScript.onerror=()=>{ artScript=null; };
+  document.head.append(artScript);
 }
-const pending=new Set(all('.drawing,#ridge'));
+const nearEvents=new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting) return;
+  nearEvents.disconnect();
+  for(const img of all('.row-sketch img')) img.src='assets/preview-'+img.dataset.event+'-dark.webp';
+  loadArt();
+},{rootMargin:'500px 0px'});
+nearEvents.observe(events);
+
+function drawPlate(target) {
+  prepare.unobserve(target);
+  if(target.querySelector('svg,img')) return;
+  if(target.id==='ridge') {
+    target.innerHTML=terrain(1200,300);
+    return;
+  }
+  if(typeof scene!=='function') {
+    queued.add(target);
+    loadArt();
+    return;
+  }
+  const i=Number(target.dataset.scene);
+  if(i<2) target.insertAdjacentHTML('beforebegin',chromeRing(i));
+  target.insertAdjacentHTML('afterbegin',scene(stations[i],i));
+}
 const prepare=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries) {
-    if(isIntersecting && pending.has(target)) drawPlate(target);
+    if(isIntersecting) drawPlate(target);
   }
 },{rootMargin:'85% 0px'});
-pending.forEach(el=>prepare.observe(el));
-addEventListener('beforeprint',()=>pending.forEach(drawPlate));
+prepare.observe($('#ridge'));
+addEventListener('beforeprint',()=>all('.open .drawing,#ridge:empty').forEach(drawPlate));
 
 const observer=new IntersectionObserver(entries=>{
   for (const entry of entries) {
@@ -343,16 +345,17 @@ const observer=new IntersectionObserver(entries=>{
     if(entry.isIntersecting) entry.target.classList.add('seen');
   }
 });
-all('.station').forEach(p=>observer.observe(p));
+
 
 // Only the full posters have their own masthead. The compact list keeps
 // the normal guide navigation available.
 function syncBar() {
-  guideBar.inert=units.some(unit=>{
+  const covered=units.some(unit=>{
     if(!unit.classList.contains('open')) return false;
     const {top,bottom}=unit.getBoundingClientRect();
     return top<61 && bottom>63;
   });
+  if(guideBar.inert!==covered) guideBar.inert=covered;
 }
 addEventListener('resize',syncBar);
 addEventListener('scroll',syncBar,{passive:true});
@@ -360,6 +363,13 @@ syncBar();
 
 const aliases={trek:'field',talks:'station-talks',hunt:'station-treasure-hunt',prom:'station-prom'};
 function reveal(id,initial=false) {
+  if(id.endsWith('-info') && !document.getElementById(id)) {
+    const parent=document.getElementById('station-'+id.slice(0,-5));
+    if(parent?.matches('.event-unit')) {
+      setOpen(parent,true);
+      updateControls();
+    }
+  }
   const target=document.getElementById(Object.hasOwn(aliases,id)?aliases[id]:id);
   if(!target) return;
   const unit=target.closest('.event-unit');

@@ -17,8 +17,8 @@
 :root {
   --blue: #072c7c;
   --red: #dd0000;
-  --ink: #050507;
-  --paper: #faf7f2;
+  --ink: #f7f2e9;
+  --paper: #101113;
   --mono: "Roboto Mono", Consolas, monospace;
   --sans: "Inter", Arial, sans-serif;
   /* 10px per rem on the 1600px master layout. */
@@ -62,8 +62,8 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px }
 }
 .contour.top { right: 0; top: 0 }
 .contour.bottom { bottom: 0; left: 0; opacity: .5; background-image: url(assets/terrain.svg) }
-.slash.left { left: 0; top: 6.6rem; width: 20.5rem; height: 23.2rem; background-image: url(assets/upper-slash.webp) }
-.slash.right { right: 0; bottom: 10.5rem; width: 33.8rem; height: 32.2rem; background-image: url(assets/lower-slash.webp) }
+.slash.left { left: 0; top: 6.6rem; width: 20.5rem; height: 23.2rem; background-image: url(assets/upper-slash-dark.webp) }
+.slash.right { right: 0; bottom: 10.5rem; width: 33.8rem; height: 32.2rem; background-image: url(assets/lower-slash-dark.webp) }
 
 /* Masthead */
 header {
@@ -77,19 +77,26 @@ header {
   justify-content: space-between;
   font-family: var(--sans);
 }
-.presenter, .ieee, .tickets, nav { display: flex; align-items: center }
-.ieee, .signature .mark { color: #00679a }
-.ieee {
-  font-size: 3.76rem;
-  font-weight: 800;
-  letter-spacing: .016em;
-  line-height: 4.2rem;
-  border-right: .09rem solid #454342;
-  padding-right: 2.6rem;
+.presenter, .tickets, nav { display:flex; align-items:center }
+.presenter {
+  position:relative;
+  white-space:nowrap;
+  font-size:2.06rem;
+  font-weight:800;
+  line-height:1;
+  height:4.8rem;
+  gap:.5em;
 }
-.ieee img { width: 3.8rem; margin: 0 .22rem 0 0 }
-.branch { display: flex; align-items: center; margin-left: 2.1rem; gap: 1.1rem; color: #104b95; font-size: 1.7rem; font-weight: 780; white-space: nowrap }
-.branch img { width: 4.55rem; height: 4.55rem }
+.ieee, .signature .mark { color:#00679a }
+.ieee { font-size:1.44em; letter-spacing:-.015em }
+.presenter .divider { color:#474747; font-weight:400; font-size:1.17em }
+.branch { color:#104b95 }
+[data-theme=dark] .presenter, [data-theme=dark] .signature .mark {
+  background:white;
+  padding-inline:.65em;
+  clip-path:polygon(.38em 0,100% 0,100% calc(100% - .38em),calc(100% - .38em) 100%,0 100%,0 .38em);
+}
+[data-theme=dark] .signature .mark { padding:.24em .42em }
 nav {
   position: absolute;
   left: 50.34%;
@@ -168,7 +175,8 @@ h1 {
   width: 78.75%;
   height: 60.666667%;
 }
-.glass img:not([src]), .glass.rendered img, .glass:not(.rendered) canvas { visibility: hidden }
+#glass-map { display:block; width:100%; height:100% }
+.glass.rendered img, .glass:not(.rendered) canvas { visibility: hidden }
 /* Clearance for the whole strip to flow past the pointer on either side. */
 #ribbon {
   inset: -5.75cqw;
@@ -388,9 +396,6 @@ footer i { color: #be0708; font-style: normal }
   .landing { min-height: max(540px, 127vw) }
   header { top: 3.85%; left: 5.1%; right: 5.1% }
   .presenter, .tickets, .date, .venue { transform: none }
-  .presenter { height: 5.95rem }
-  .ieee { padding-right: 1.25rem }
-  .branch { font-size: 1.68rem; margin-left: 1.1rem; gap: .8rem }
   .tickets { font-size: 2.06rem; width: 23rem; height: 5.95rem; gap: 1.4rem }
   .tickets svg { width: 2.35rem }
   .system-id { font-size: 1.25rem }
@@ -471,26 +476,4 @@ footer i { color: #be0708; font-style: normal }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
-}
-
-/* Liquid theme toggle (theme-blob.js). Both snapshots are pinned opaque and
-   stacked by z-index; the JS animates a moving clip path on the one carrying
-   the blob: the incoming white snapshot grows out of the button for
-   dark -> light, the outgoing white one drains back in for light -> dark. */
-::view-transition-old(root),
-::view-transition-new(root) { animation: none; mix-blend-mode: normal }
-:root.blob-grow::view-transition-new(root) { z-index: 9999 }
-:root.blob-grow::view-transition-old(root) { z-index: 1 }
-:root.blob-drain::view-transition-old(root) { z-index: 9999 }
-:root.blob-drain::view-transition-new(root) { z-index: 1 }
-
-.cylus-blob {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2147483000;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation: none !important }
 }

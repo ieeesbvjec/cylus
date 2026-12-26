@@ -1,6 +1,8 @@
 (() => {
   const map = document.getElementById('glass-map');
   const canvas = document.getElementById('ribbon');
+  const touch = matchMedia('(pointer: coarse)');
+  let visible = false;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Paired outer and inner edges of the visible ribbon, followed by depth.
@@ -71,7 +73,9 @@
   }
 
   async function buildMesh(spine) {
-    const columns = 32;
+    // Rail attributes interpolate linearly across each section. Only the
+    // tight curves need intermediate vertices to keep the triangles aligned.
+    const columns = 8;
     const vertices = new Float32Array(spine.length * (columns + 1) * 12);
     const indices = new Uint16Array((spine.length - 1) * columns * 6);
     let index = 0;
@@ -79,7 +83,7 @@
     const route = document.getElementById('route');
     const length = route.getTotalLength();
     const samples = [];
-    for (let l = 0; l <= length; l += 2) {
+    for (let l = 0; l <= length; l += 4) {
       if (l % 32 === 0 && performance.now() - frameStart > 8) {
         await nextFrame();
         frameStart = performance.now();
@@ -93,6 +97,10 @@
 
     let k = 1;
     for (const [i,row] of spine.entries()) {
+      if (i % 64 === 0 && performance.now() - frameStart > 7) {
+        await nextFrame();
+        frameStart = performance.now();
+      }
       const {cx,cy,depth,s,rx,ry,nx,ny} = row;
       while (k < samples.length-1 && samples[k].s < s) k++;
       const a = samples[k-1], b = samples[k];
@@ -337,13 +345,17 @@
       poster.classList.remove('over-glass');
     }
     function move(event) {
-      if (motion.matches || event.target.closest?.('button')) {
+      if (!visible || motion.matches || event.target.closest?.('button')) {
         clear();
         return;
       }
       const rect = map.getBoundingClientRect();
       const x = 212+(event.clientX-rect.left)*1260/rect.width;
       const y = 170+(event.clientY-rect.top)*546/rect.height;
+      if (x < 95 || x > 1594 || y < 48 || y > 838) {
+        clear();
+        return;
+      }
       const time = performance.now();
       if (!pointer) {
         history.length = 0;
@@ -398,25 +410,24 @@
     };
   }
 
-  function compile(gl,vs,fs) {
+  async function compile(gl,parallel,vs,fs) {
     const program = gl.createProgram();
     for (const [type, source] of [[gl.VERTEX_SHADER,vs], [gl.FRAGMENT_SHADER,fs]]) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
       gl.compileShader(shader);
-      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-        console.warn(gl.getShaderInfoLog(shader));
-        return;
-      }
       gl.attachShader(program, shader);
       gl.deleteShader(shader);
     }
     gl.linkProgram(program);
+    // Avoid forcing a synchronous compiler round-trip for each shader.
+    while (parallel && !gl.isContextLost() && !gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)) {
+      await nextFrame();
+    }
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       console.warn(gl.getProgramInfoLog(program));
       return;
     }
-    gl.useProgram(program);
     return program;
   }
 
@@ -424,18 +435,23 @@
   // Split CPU mesh work and GPU setup across frames on slower devices.
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
   async function start() {
-    if (motion.matches) {
-      motion.addEventListener('change',start,{once:true});
-      return;
-    }
+    if(document.hidden || !visible || motion.matches) return;
+    startup.disconnect();
+    motion.removeEventListener('change',schedule);
+    document.removeEventListener('visibilitychange',schedule);
     const spine = buildSpine();
     await nextFrame();
     const {vertices,indices,length} = await buildMesh(spine);
     await nextFrame();
-    const gl = canvas.getContext('webgl2', {alpha:true,premultipliedAlpha:false,antialias:false});
+    const gl = canvas.getContext('webgl2', {alpha:true,premultipliedAlpha:false,antialias:false,depth:false,stencil:false,powerPreference:touch.matches?"low-power":"default"});
     if (!gl) return;
-    const atlas = compile(gl,mapVertex,mapFragment);
-    if (!atlas) return;
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    const [atlas,program] = await Promise.all([
+      compile(gl,parallel,mapVertex,mapFragment),
+      compile(gl,parallel,vertex,fragment)
+    ]);
+    if (!atlas || !program) return;
+    gl.useProgram(atlas);
     let low = Infinity, high = -Infinity;
     for (let i=0; i<vertices.length; i+=12) {
       const offset = vertices[i+9]-vertices[i+3];
@@ -472,8 +488,8 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.deleteFramebuffer(buffer);
     gl.activeTexture(gl.TEXTURE0);
-    const program = compile(gl,vertex,fragment);
-    if (!program) return;
+    gl.useProgram(program);
+    gl.deleteProgram(atlas);
     gl.uniform1i(gl.getUniformLocation(program,'geometry'),1);
     gl.uniform1i(gl.getUniformLocation(program,'route'),2);
     gl.uniform2f(gl.getUniformLocation(program,'range'),low,high-low);
@@ -490,7 +506,9 @@
     const time = gl.getUniformLocation(program, 'time'), tilt = gl.getUniformLocation(program, 'tilt');
     let targetX = 0, targetY = 0, x = 0, y = 0, frame, previous = 0;
     const resize = new ResizeObserver(() => {
-      const ratio = Math.min(devicePixelRatio, 1920 / canvas.clientWidth);
+      const ratio = touch.matches
+        ? Math.min(devicePixelRatio, 2, 1280 / canvas.clientWidth)
+        : Math.min(devicePixelRatio, 1920 / canvas.clientWidth);
       canvas.width = Math.round(canvas.clientWidth * ratio);
       canvas.height = Math.round(canvas.clientHeight * ratio);
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -503,9 +521,14 @@
     document.documentElement.addEventListener('pointerleave', () => { targetX = targetY = 0 });
 
     function render(now) {
+      frame = requestAnimationFrame(render);
+      // Keep touch interaction responsive, but avoid redrawing the idle
+      // reflections at a phone's full 90/120 Hz refresh rate.
+      if(touch.matches && !active && now-previous < 31) return;
       const dt = Math.min(50,now-previous);
       previous = now;
       const wake = advance(now);
+      active = !!wake;
       gl.uniform1i(count,wake?.count || 0);
       if (wake) {
         gl.uniform3fv(trail,wake.trail);
@@ -519,10 +542,12 @@
       gl.uniform2f(tilt,x,y);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-      canvas.parentElement.classList.add('rendered');
-      frame = requestAnimationFrame(render);
+      if (!rendered) {
+        canvas.parentElement.classList.add('rendered');
+        rendered = true;
+      }
     }
-    let visible = true;
+    let active = false, rendered = false;
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       update();
@@ -530,6 +555,7 @@
     function update() {
       cancelAnimationFrame(frame);
       if (motion.matches || document.hidden || !visible || gl.isContextLost()) {
+        rendered = false;
         canvas.parentElement.classList.remove('rendered');
         star.style.removeProperty('opacity');
       } else {
@@ -542,6 +568,33 @@
     update();
   }
 
-  if (map.complete && map.naturalWidth) start();
-  else map.addEventListener('load', start, { once: true });
+  // The image, animated signal and star work immediately, including on
+  // reduced-motion devices. Start the GPU only for a visible hero after paint.
+  let scheduled = false;
+  function schedule() {
+    if(scheduled || !visible || document.hidden || motion.matches || !map.naturalWidth || !map.complete) return;
+    scheduled = true;
+    requestAnimationFrame(()=>{
+      const initialize = () => { scheduled = false; start(); };
+      if(window.requestIdleCallback) requestIdleCallback(initialize,{timeout:500});
+      else setTimeout(initialize,0);
+    });
+  }
+  const startup = new IntersectionObserver(([entry])=>{
+    visible = entry.isIntersecting;
+    schedule();
+  });
+  // A local file URL needs an embedded, origin-clean texture for WebGL.
+  if(location.protocol==='file:') {
+    map.parentElement.querySelector('source').remove();
+    const embedded = document.createElement('script');
+    embedded.src='assets/glass.js';
+    embedded.onload=()=>startup.observe(canvas);
+    document.head.append(embedded);
+  } else {
+    startup.observe(canvas);
+  }
+  map.addEventListener('load',schedule,{once:true});
+  motion.addEventListener('change',schedule);
+  document.addEventListener('visibilitychange',schedule);
 })();

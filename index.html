@@ -1,25 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf7f2">
-  <script>
-    try {
-      if (localStorage.getItem('cylus-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
-    } catch {}
-  </script>
+  <meta name="theme-color" content="#101113">
+  <meta name="color-scheme" content="dark">
   <title>CYLUS — IEEE SB VJEC</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=ieee-blue">
+  <link rel="preload" href="assets/fonts/cylus.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/roboto-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="guide.css">
-  <script src="assets/glass.js" defer></script>
+  <link rel="stylesheet" href="stations.css">
   <script src="loop.js" defer></script>
-  <link rel="stylesheet" href="stations.css?v=ieee-blue">
   <script src="events.js" defer></script>
-  <script src="scenes.js" defer></script>
-  <script src="theme-blob.js" defer></script>
-  <script src="main.js?v=ieee-blue" defer></script>
+  <script src="main.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#about">Skip to event guide</a>
@@ -32,8 +27,7 @@
 
     <header>
       <div class="presenter">
-        <div class="ieee"><img src="assets/ieee.svg?v=blue-diamond" width="40" height="40" alt="">IEEE</div>
-        <div class="branch"><img src="assets/ieee-sb-vjec.svg" alt="">IEEE SB VJEC</div>
+        <span class="ieee">IEEE</span> <span class="divider" aria-hidden="true">|</span> <span class="branch">IEEE SB VJEC</span>
       </div>
       <button type="button" class="hamburger" aria-label="Main menu" aria-expanded="false" aria-controls="main-links"><span></span></button>
       <nav id="main-links" aria-label="Main">
@@ -47,7 +41,6 @@
         <i class="indicator" aria-hidden="true"></i>
       </nav>
       <div class="ticket-wrap">
-        <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
         <span class="system-id">SYS_01&nbsp; // &nbsp;VJEC</span>
         <button type="button" class="tickets" data-panel="tickets">
           Get tickets
@@ -115,7 +108,10 @@
       <h1 id="title">CYLUS</h1>
       <img class="art" src="assets/cuts.svg" alt="">
       <div class="glass" aria-hidden="true">
-        <img id="glass-map" alt="">
+        <picture>
+          <source media="(max-width: 520px)" srcset="assets/glass-mobile.webp">
+          <img id="glass-map" src="assets/glass.webp" fetchpriority="high" width="1260" height="546" alt="">
+        </picture>
         <canvas id="ribbon"></canvas>
       </div>
       <svg class="art trace" viewBox="0 0 1600 900" aria-hidden="true">
@@ -177,7 +173,6 @@
       <a class="mini" href="#home">CYLUS</a>
       <button type="button" class="hamburger" aria-label="Event guide menu" aria-expanded="false" aria-controls="guide-links"><span></span></button>
       <div id="guide-links"><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
-      <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
       <a class="passlink" href="#tickets">Tickets ↗</a>
     </div>
     <section id="about" class="sheet">

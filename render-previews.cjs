@@ -8,7 +8,8 @@ const {resolve}=require('node:path');
   try {
     const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:3,reducedMotion:'reduce'});
     await page.goto(pathToFileURL(resolve('index.html')).href);
-    await page.evaluate(()=>document.fonts.ready);
+    await page.evaluate(()=>{ loadArt(); return document.fonts.ready; });
+    await page.waitForFunction(()=>typeof scene==="function");
     // Compose at thumbnail scale using selected parts of each poster.
     const bounds=[
       [12,127,518,464], [0,60,552,582], [15,32,575,545], [260,40,335,270],
