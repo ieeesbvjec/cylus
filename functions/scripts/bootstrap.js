@@ -1,3 +1,4 @@
+import { assertLocalProject } from './local-project.js';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import {
@@ -6,7 +7,8 @@ import {
   SYSTEM_DOCUMENTS,
 } from '../src/config/constants.js';
 
-if (getApps().length === 0) initializeApp();
+assertLocalProject(false);
+if (getApps().length === 0) initializeApp({ projectId: process.env.GCLOUD_PROJECT });
 const db = getFirestore();
 
 const documents = [

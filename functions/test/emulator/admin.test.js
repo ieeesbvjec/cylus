@@ -1,3 +1,4 @@
+import '../local-only.js';
 import { ALL_CSV_COLUMNS } from '../../shared/csv-fields.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import { createTicketService } from '../../src/services/ticket.js';
 import { createCheckinService } from '../../src/services/checkin.js';
 import { createTicketEditService } from '../../src/services/ticket-edit.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 let adminApp;
 let db;
 let auth;

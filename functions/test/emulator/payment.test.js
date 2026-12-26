@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
@@ -12,7 +13,7 @@ import { DEFAULT_CONFIGURATION } from '../../src/config/constants.js';
 import { createTicketService } from '../../src/services/ticket.js';
 import { createConfirmationEmailService } from '../../src/services/confirmation-email.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 const recoveryTokenHash = 'a'.repeat(64);
 const keySecret = 'razorpay-test-secret';
 const creationTime = 1_800_000_000_000;

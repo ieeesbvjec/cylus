@@ -18,7 +18,7 @@ export function getAdminAuth() {
   const app = getApps().length ? getApp() : initializeApp(config);
   auth ||= getAuth(app);
   if (env.VITE_USE_FIREBASE_AUTH_EMULATOR === 'true' && !emulatorConnected) {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    connectAuthEmulator(auth, 'http://127.0.0.1:19099', { disableWarnings: true });
     emulatorConnected = true;
   }
   return auth;

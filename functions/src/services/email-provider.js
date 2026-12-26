@@ -15,6 +15,9 @@ export function createResendEmailProvider({
 }) {
   return {
     async send({ to, subject, html, text, idempotencyKey }) {
+      if (process.env.FUNCTIONS_EMULATOR === 'true' && fetchImpl === globalThis.fetch) {
+        throw new EmailProviderError('EMAIL_DISABLED_LOCALLY');
+      }
       const apiKey = getApiKey();
       const from = getFrom();
       if (typeof apiKey !== 'string' || apiKey.length < 10) {

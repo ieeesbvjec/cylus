@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -6,7 +7,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { createTicketService } from '../../src/services/ticket.js';
 import { createConfirmationEmailService } from '../../src/services/confirmation-email.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 const now = 1_800_000_000_000;
 let adminApp;
 let db;

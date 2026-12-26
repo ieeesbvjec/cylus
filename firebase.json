@@ -47,22 +47,27 @@
     ]
   },
   "emulators": {
-    "firestore": {
-      "port": 8080
-    },
-    "functions": {
-      "port": 5001
-    },
     "auth": {
-      "port": 9099
+      "port": 19099
     },
-    "hosting": {
-      "port": 5000
+    "firestore": {
+      "port": 18080,
+      "websocketPort": 19150
+    },
+    "hub": {
+      "port": 14400
+    },
+    "logging": {
+      "port": 14500
     },
     "ui": {
-      "enabled": true,
-      "port": 4000
+      "enabled": false
     },
-    "singleProjectMode": true
+    "functions": {
+      "port": 15001
+    },
+    "hosting": {
+      "port": 15000
+    }
   }
 }

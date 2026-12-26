@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -7,7 +8,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { createTicketService } from '../../src/services/ticket.js';
 import { createCheckinService } from '../../src/services/checkin.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 const now = 1_800_000_000_000;
 const ticketSecret = 'phase4-test-ticket-signing-secret-with-32-characters';
 const admin = { uid: 'staff-uid', name: 'Test Coordinator', role: 'COORDINATOR' };

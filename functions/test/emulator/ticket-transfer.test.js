@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -10,7 +11,7 @@ import { createTicketTransferService } from '../../src/services/ticket-transfer.
 import { createConfirmationEmailService } from '../../src/services/confirmation-email.js';
 import { createCheckinService } from '../../src/services/checkin.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 const now = 1_800_000_000_000;
 const admin = { uid: 'admin-transfer', role: 'ADMIN', name: 'Admin' };
 const coordinator = { uid: 'coordinator', role: 'COORDINATOR' };

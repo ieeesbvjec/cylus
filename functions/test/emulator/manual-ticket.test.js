@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -19,7 +20,7 @@ const participant = {
 const input = { participant, manualAmount: '123.45', idempotencyKey: '12345678-1234-4234-8234-123456789abc' };
 
 before(() => {
-  app = initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-vyora-26' }, `manual-ticket-${Date.now()}`);
+  app = initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-cylus' }, `manual-ticket-${Date.now()}`);
   db = getFirestore(app);
 });
 after(async () => { if (app) await deleteApp(app); });

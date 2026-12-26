@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -9,7 +10,7 @@ import { createConfirmationEmailService } from '../../src/services/confirmation-
 import { duplicateLockIds } from '../../src/services/locks.js';
 import { DEFAULT_CONFIGURATION } from '../../src/config/constants.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 const nowMillis = Date.parse('2026-09-20T10:00:00.000Z');
 const admin = { uid: 'admin-reconcile', role: 'ADMIN' };
 let adminApp;

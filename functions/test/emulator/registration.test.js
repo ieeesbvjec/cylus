@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -12,7 +13,7 @@ import { createRegistrationService } from '../../src/services/registration.js';
 import { createExpirationService } from '../../src/services/expiration.js';
 import { DEFAULT_CONFIGURATION } from '../../src/config/constants.js';
 
-const projectId = process.env.GCLOUD_PROJECT || 'demo-vyora-26';
+const projectId = process.env.GCLOUD_PROJECT || 'demo-cylus';
 let adminApp;
 let db;
 let testEnvironment;

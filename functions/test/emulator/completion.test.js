@@ -1,3 +1,4 @@
+import '../local-only.js';
 import test, { before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
@@ -8,7 +9,7 @@ const registrationId = 'VYR26-ABCDEFGHIJKLMNOPQRST';
 const manualRegistrationId = 'VYR26-0123456789ABCDEF0123456789ABCDEF';
 const input = { registrationId, termsAccepted: true, gender: 'MALE', foodPreference: 'VEG', healthSafetyConcern: true, healthSafetyNote: 'Need assistance' };
 let app, db, service, ref;
-before(() => { app = initializeApp({ projectId: 'demo-vyora-26' }, 'completion-tests'); db = getFirestore(app); service = createCompletionService({ db }); ref = db.doc('registrations/internal-completion-id'); });
+before(() => { app = initializeApp({ projectId: 'demo-cylus' }, 'completion-tests'); db = getFirestore(app); service = createCompletionService({ db }); ref = db.doc('registrations/internal-completion-id'); });
 after(async () => { await db.recursiveDelete(db.collection('completionRateLimits')); await ref.delete(); await deleteApp(app); });
 beforeEach(async () => { await ref.set({ registrationId, registrationStatus: 'CONFIRMED', paymentStatus: 'PAID', fullName: 'Original', email: 'private@example.com', updatedAt: 'original', paymentMethod: 'MANUAL', ticketIssued: false }); });
 test('paid confirmed submission changes exactly the intended fields and is write once', async () => {
