@@ -373,3 +373,85 @@ test('service independently requires an ADMIN context', async () => {
     (error) => error.code === 'FORBIDDEN',
   );
 });
+
+import { createRecoveryService } from '../../src/services/recovery.js';
+
+const due = Timestamp.fromMillis(nowMillis);
+function automatic(remote, overrides = {}) {
+  return createRecoveryService({ db, manualReconciliationService: services(remote),
+    enabled: key => key === 'PAYMENT_RECOVERY', clock: () => nowMillis, ...overrides });
+}
+
+test('overlapping sweeps discover capture with both notifications missing after closure', async () => {
+  const ref = await seedRegistration({ reconcileAt: due });
+  await db.doc('system/registration-config').set({ registrationOpen: false });
+  let fetches = 0;
+  const remote = gateway();
+  const run = automatic({ ...remote, fetchOrder: id => { fetches++; return remote.fetchOrder(id); } });
+  await Promise.all([run(), run()]);
+  const saved = (await ref.get()).data();
+  assert.equal(fetches, 1);
+  assert.equal(saved.registrationStatus, 'CONFIRMED');
+  assert.equal(saved.reconcileAt, null);
+  assert.ok(saved.fulfillmentAt);
+  assert.equal(saved.manuallyReconciledBy, undefined);
+  assert.equal((await db.doc('system/capacity').get()).data().eventOccupied, 1);
+});
+
+test('manual and automatic late payment recovery race reallocates exactly once', async () => {
+  const ref = await seedRegistration({ reconcileAt: due, registrationStatus: 'EXPIRED', capacityReleased: true });
+  await Promise.all([automatic(gateway())(), services().reconcile(baseRegistration.registrationId, admin)]);
+  assert.equal((await ref.get()).data().registrationStatus, 'CONFIRMED');
+  assert.equal((await db.doc('system/capacity').get()).data().eventOccupied, 1);
+  assert.equal((await db.collection('tickets').get()).size, 1);
+  assert.equal((await db.collection('auditLogs').get()).size, 1);
+});
+
+test('scheduled discovery after expiration records capacity conflict without overselling', async () => {
+  const ref = await seedRegistration({ reconcileAt: due, registrationStatus: 'EXPIRED', capacityReleased: true },
+    { eventCapacity: 1, eventOccupied: 1 });
+  await automatic(gateway())();
+  const data = (await ref.get()).data();
+  assert.equal(data.registrationStatus, 'EXPIRED');
+  assert.equal(data.paymentStatus, 'PAID');
+  assert.equal(data.reconciliationOutcome, 'EVENT_FULL');
+  assert.equal(data.paymentReconciliationRequired, true);
+  assert.equal((await db.doc('system/capacity').get()).data().eventOccupied, 1);
+});
+
+for (const [expected, items] of [
+  ['NO_CAPTURED_PAYMENT', []],
+  ['NO_CAPTURED_PAYMENT', [payment({ status: 'failed', captured: false })]],
+  ['PAYMENT_NOT_CAPTURED', [payment({ status: 'authorized', captured: false })]],
+  ['PAYMENT_AMOUNT_MISMATCH', [payment({ currency: 'USD' })]],
+  ['AMBIGUOUS_PAYMENT', [payment(), payment({ id: 'pay_2' })]],
+]) test('automatic outcome ' + expected + ' for ' + items.length + ' attempts', async () => {
+  const ref = await seedRegistration({ reconcileAt: due });
+  await automatic(gateway({ payments: items, order: { status: items[0]?.status === 'captured' ? 'paid' : 'attempted' } }))();
+  const data = (await ref.get()).data();
+  assert.equal(data.registrationStatus, 'PAYMENT_PENDING');
+  assert.equal(data.reconciliationOutcome, expected);
+  if (items[0]?.status === 'captured') {
+    assert.equal(data.paymentReconciliationRequired, true);
+    assert.equal((await db.collection('payments').get()).size, items.length);
+  } else assert.ok(data.reconcileAt.toMillis() > nowMillis);
+  if (items[0]?.status === 'failed') assert.equal((await db.doc('payments/pay_reconcile').get()).data().status, 'FAILED');
+});
+
+test('gateway timeout and interrupted database commit leave durable retry work', async () => {
+  const ref = await seedRegistration({ reconcileAt: due });
+  await automatic({ ...gateway(), fetchOrder: async () => { throw new Error('timeout'); } })();
+  const pending = (await ref.get()).data();
+  assert.equal(pending.reconciliationOutcome, 'PAYMENT_VERIFICATION_FAILED');
+  let time = pending.reconcileAt.toMillis();
+  const failing = createManualReconciliationService({ db: {
+    collection: name => db.collection(name),
+    runTransaction: callback => db.runTransaction(async tx => { await callback(tx); throw new Error('abort'); }),
+  }, razorpay: gateway() });
+  await automatic(gateway(), { manualReconciliationService: failing, clock: () => time })();
+  assert.equal((await ref.get()).data().registrationStatus, 'PAYMENT_PENDING');
+  assert.equal((await db.collection('payments').get()).size, 0);
+  time = (await ref.get()).data().reconcileAt.toMillis();
+  await automatic(gateway(), { clock: () => time })();
+  assert.equal((await ref.get()).data().registrationStatus, 'CONFIRMED');
+});

@@ -69,6 +69,7 @@ export function createExpirationService({ db, clock = () => Date.now() }) {
         registrationStatus: REGISTRATION_STATUS.expired,
         capacityReleased: true,
         expiredAt: now,
+        ...(registration.razorpayOrderId || registration.orderCreationStatus ? { reconcileAt: now } : {}),
         updatedAt: now,
       });
       transaction.update(capacityRef, {

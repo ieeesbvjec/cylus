@@ -156,6 +156,7 @@ export function createTicketTransferService({ db, ticketService, confirmationEma
         ...participant, updatedAt: now,
         recoveryTokenHash: null, recoveryTokenHashes: [],
         ...(manualPayment ? { manualPayments: appendManualPayment(current, manualPayment, now, admin.uid) } : {}),
+        fulfillmentAt: now, fulfillmentAttempts: 0, fulfillmentLease: null, fulfillmentOutcome: null,
         confirmationEmail: {
           status: 'PENDING', attempts: 0, sentAt: null, lastAttemptAt: null,
           lastErrorCode: null, providerMessageId: null, leaseExpiresAt: null,

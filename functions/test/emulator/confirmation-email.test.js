@@ -231,6 +231,35 @@ test('resend failures are safe and retries do not change normal email state', as
   assert.deepEqual((await ref.get()).data(), before);
 });
 
+import { createRecoveryService } from '../../src/services/recovery.js';
+
+test('automatic ticket repair, throttling and interrupted lease reuse one delivery key', async () => {
+  const ref = await seedConfirmed();
+  await ref.update({ fulfillmentAt: Timestamp.fromMillis(now) });
+  let time = now;
+  const keys = [];
+  const email = createConfirmationEmailService({ db, ticketService, clock: () => time,
+    logger: { error() {} }, getPublicBaseUrl: () => 'https://example.com',
+    provider: { async send({ idempotencyKey }) {
+      keys.push(idempotencyKey);
+      if (keys.length === 1) throw Object.assign(new Error('rate limited'), { code: 'EMAIL_PROVIDER_RATE_LIMITED' });
+      return { providerMessageId: 'mock_message' };
+    } } });
+  const run = createRecoveryService({ db, ticketService, confirmationEmailService: email, clock: () => time });
+  await run();
+  const failed = (await ref.get()).data();
+  assert.equal(failed.confirmationEmail.lastErrorCode, 'EMAIL_PROVIDER_RATE_LIMITED');
+  assert.equal(failed.ticketIssued, true);
+  assert.equal(failed.paymentStatus, 'PAID');
+  time = failed.fulfillmentAt.toMillis();
+  await ref.update({ 'confirmationEmail.status': 'SENDING', 'confirmationEmail.leaseExpiresAt': Timestamp.fromMillis(time - 1) });
+  await Promise.all([run(), run()]);
+  assert.equal((await ref.get()).data().confirmationEmail.status, 'SENT');
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], keys[1]);
+  assert.equal((await db.collection('tickets').get()).size, 1);
+});
+
 test('uncertain delivery beyond safe replay window stops for review', async () => {
   const ref = await seedConfirmed();
   const issued = await ticketService.issueForRegistrationRef(ref);

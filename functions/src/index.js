@@ -1,3 +1,4 @@
+import { createRecoveryService } from './services/recovery.js';
 import { createCompletionService } from './services/complete-registration.js';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -123,3 +124,13 @@ export const expireReservations = onSchedule(
     logger.info('Reservation expiration sweep complete.', result);
   },
 );
+
+export const recoverRegistrations = onSchedule({
+  schedule: 'every 2 minutes',
+  region: 'asia-south1',
+  timeoutSeconds: 300,
+  maxInstances: 1,
+  concurrency: 1,
+  secrets: [razorpayKeyId, razorpayKeySecret, ticketSigningSecret, emailApiKey],
+}, createRecoveryService({ db, checkoutService, manualReconciliationService,
+  ticketService, confirmationEmailService, enabled, logger }));

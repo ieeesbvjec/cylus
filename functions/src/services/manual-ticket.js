@@ -85,6 +85,7 @@ export function createManualTicketService({ db, ticketService, confirmationEmail
         razorpayOrderCurrency: null, razorpayPaymentId: null,
         paymentReconciliationRequired: false,
         ticketIssued: false, ticketId: null,
+        fulfillmentAt: now, fulfillmentAttempts: 0, fulfillmentLease: null, fulfillmentOutcome: null,
         confirmationEmail: {
           status: 'PENDING', attempts: 0, sentAt: null, lastAttemptAt: null,
           lastErrorCode: null, providerMessageId: null, leaseExpiresAt: null,
