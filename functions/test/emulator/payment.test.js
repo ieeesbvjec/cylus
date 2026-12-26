@@ -613,3 +613,26 @@ test('frontend verification followed by webhook is idempotent', async () => {
   assert.equal((await db.collection('payments').get()).size, 1);
   assert.equal((await db.doc('system/capacity').get()).data().eventOccupied, 1);
 });
+
+test('checkout refuses foreign fetched ID and multiple captures', async () => {
+  const items = [];
+  const gateway = fakeGateway({ orderPayments: items });
+  const { result } = await createReadyRegistration(gateway);
+  await assert.rejects(verify(paymentService(fakeGateway({ paymentOverrides: { id: 'pay_other' } })), result),
+    { code: 'PAYMENT_VERIFICATION_FAILED' });
+  items.push(await gateway.fetchPayment('pay_second'));
+  await assert.rejects(verify(paymentService(gateway), result), { code: 'PAYMENT_REQUIRES_RECONCILIATION' });
+  assert.equal((await db.collection('payments').get()).size, 2);
+  assert.equal((await db.collection('tickets').get()).size, 0);
+});
+
+test('frontend cannot claim a payment already referenced by another registration', async () => {
+  const { gateway, result } = await createReadyRegistration();
+  const remotePayment = await gateway.fetchPayment('pay_used');
+  const remoteOrder = await gateway.fetchOrder(result.checkout.orderId);
+  gateway.fetchPayment = async () => remotePayment;
+  gateway.fetchOrder = async () => remoteOrder;
+  await db.doc('registrations/other').set({ razorpayPaymentId: 'pay_used' });
+  await assert.rejects(verify(paymentService(gateway), result, 'pay_used'), { code: 'PAYMENT_REQUIRES_RECONCILIATION' });
+  assert.equal((await db.collection('payments').get()).size, 0);
+});
