@@ -82,7 +82,7 @@ const manualReconciliationService = createManualReconciliationService({
 const adminRouter = createAdminRouter({
   enabled,
   authorizeAdmin: createAdminAuthorization({ auth, db }),
-  reportingService: createAdminReportingService({ db }),
+  reportingService: createAdminReportingService({ db, cacheMs: 15000 }),
   checkinService: createCheckinService({ db, ticketService }),
   confirmationEmailService,
   manualReconciliationService,

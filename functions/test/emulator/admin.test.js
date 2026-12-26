@@ -448,3 +448,13 @@ for (const count of [1, 10, 20]) test(`authorized HTTP check-in burst: ${count} 
   const p95 = (key) => Number(measurements.map((item) => item[key]).sort((a, b) => a - b)[Math.ceil(count * .95) - 1].toFixed(1));
   context.diagnostic(JSON.stringify({ httpCount: count, roundTripP95Ms: p95('roundTrip'), authP95Ms: p95('auth'), credentialP95Ms: p95('credential'), transactionP95Ms: p95('transaction'), appP95Ms: p95('app') }));
 });
+
+test('bounded registration pages and targeted detail preserve payment evidence', async () => {
+  const reports = createAdminReportingService({ db });
+  const first = await reports.page({ limit: '1' });
+  const second = await reports.page({ limit: '1', after: first.next });
+  assert.equal(first.registrations.length, 1);
+  assert.notEqual(first.next, second.next);
+  assert.equal((await reports.registration('VYR26-ADMIN-1')).paymentAttempts[0].status, 'CAPTURED');
+  await assert.rejects(reports.page({ limit: '200' }), { code: 'INVALID_ADMIN_FILTERS' });
+});

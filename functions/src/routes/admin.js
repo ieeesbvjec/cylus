@@ -67,7 +67,9 @@ export function createAdminRouter({
 
   router.get('/registrations', async (request, response, next) => {
     try {
-      response.json({ data: { registrations: await reportingService.registrations() } });
+      const data = request.query.limit !== undefined || request.query.after !== undefined
+        ? await reportingService.page(request.query) : { registrations: await reportingService.registrations() };
+      response.json({ data });
     } catch (error) {
       next(error);
     }
@@ -75,7 +77,9 @@ export function createAdminRouter({
 
   router.get('/registrations/:registrationId', async (request, response, next) => {
     try {
-      response.json({ data: await reportingService.registration(request.params.registrationId) });
+      const data = await reportingService.registration(request.params.registrationId);
+      if (request.admin.role !== 'ADMIN') delete data.paymentAttempts;
+      response.json({ data });
     } catch (error) {
       next(error);
     }

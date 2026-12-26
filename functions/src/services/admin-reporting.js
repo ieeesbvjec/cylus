@@ -154,6 +154,16 @@ export function publicRegistration(registration, payment = null, attendance = {}
     confirmedAt: iso(registration.confirmedAt),
     expiredAt: iso(registration.expiredAt),
     cancelledAt: iso(registration.cancelledAt),
+    recovery: {
+      order: registration.orderCreationStatus || null,
+      outcome: registration.reconciliationOutcome || null,
+      multipleCaptures: registration.multipleCaptures === true,
+      attempts: registration.reconcileAttempts || 0,
+      checkedAt: iso(registration.reconciliationCheckedAt),
+      nextCheckAt: iso(registration.reconcileAt),
+      fulfillment: registration.fulfillmentOutcome || null,
+      nextFulfillmentAt: iso(registration.fulfillmentAt),
+    },
     confirmationEmail: publicConfirmationEmail(registration.confirmationEmail),
     payment: publicPayment(payment),
     attendance: {
@@ -325,18 +335,27 @@ export function buildTicketsReport(tickets, registrations) {
   return { total: confirmed.length, tickets: confirmed };
 }
 
-export function createAdminReportingService({ db }) {
-  async function readRegistrationsAndPayments() {
-    const [registrationSnapshot, paymentSnapshot, checkinSnapshot, adminSnapshot] = await Promise.all([
-      db.collection(COLLECTIONS.registrations).get(),
-      db.collection(COLLECTIONS.payments).get(),
-      db.collection(COLLECTIONS.checkins).get(),
-      db.collection(COLLECTIONS.admins).get(),
+export function createAdminReportingService({ db, cacheMs = 0 }) {
+  const records = db.collection(COLLECTIONS.registrations);
+  const paymentsRef = db.collection(COLLECTIONS.payments);
+  const visits = db.collection(COLLECTIONS.checkins);
+  const staff = db.collection(COLLECTIONS.admins);
+  let cached;
+  async function readRegistrationsAndPayments(page = null) {
+    const registrationSnapshot = page || await records.get();
+    const ids = registrationSnapshot.docs.map(doc => doc.id);
+    const publicIds = registrationSnapshot.docs.map(doc => doc.data().registrationId);
+    if (!ids.length) return { registrations: [], payments: [] };
+    const [paymentSnapshot, checkinSnapshot] = await Promise.all([
+      (page ? paymentsRef.where('registrationId', 'in', publicIds) : paymentsRef).get(),
+      (page ? visits.where('registrationDocId', 'in', ids) : visits.where('type', 'in', ['EVENT', 'WORKSHOP'])).get(),
     ]);
+    const staffIds = [...new Set(checkinSnapshot.docs.map(doc => doc.data().checkedInBy).filter(Boolean))];
+    const names = staffIds.length ? await db.getAll(...staffIds.map(id => staff.doc(id)), { fieldMask: ['name'] }) : [];
     const rawRegistrations = registrationSnapshot.docs.map((doc) => ({ ...doc.data(), _docId: doc.id }));
     const payments = paymentSnapshot.docs.map((doc) => doc.data());
     const checkins = checkinSnapshot.docs.map((doc) => doc.data());
-    const adminNames = new Map(adminSnapshot.docs.map((doc) => [doc.id, doc.data().name]));
+    const adminNames = new Map(names.map((doc) => [doc.id, doc.data()?.name]));
     const attendance = new Map();
     for (const checkin of checkins) {
       const current = attendance.get(checkin.registrationDocId) || {};
@@ -359,7 +378,8 @@ export function createAdminReportingService({ db }) {
   return {
     async tickets() {
       const [ticketSnapshot, registrationSnapshot] = await Promise.all([
-        db.collection(COLLECTIONS.tickets).get(), db.collection(COLLECTIONS.registrations).get(),
+        db.collection(COLLECTIONS.tickets).where('active', '==', true).get(),
+        records.where('registrationStatus', '==', 'CONFIRMED').get(),
       ]);
       return buildTicketsReport(
         ticketSnapshot.docs.map((doc) => ({ ...doc.data(), registrationDocId: doc.id })),
@@ -367,19 +387,38 @@ export function createAdminReportingService({ db }) {
       );
     },
     async dashboard() {
-      const [{ rawRegistrations, payments, checkins }, capacitySnapshot, workshopSnapshots] = await Promise.all([
-        readRegistrationsAndPayments(),
+      if (cached?.until > Date.now()) return cached.value;
+      const [registrations, payments, event, workshop, capacitySnapshot, workshopSnapshots] = await Promise.all([
+        records.select('registrationId', 'registrationStatus', 'paymentStatus', 'year', 'ieeeMember', 'workshopId',
+          'isHosteller', 'hostel', 'needsStay', 'stayType', 'paymentReconciliationRequired').get(),
+        paymentsRef.select('registrationId', 'status', 'updatedAt', 'createdAt', 'reconciliationRequired').get(),
+        visits.where('type', '==', 'EVENT').count().get(),
+        visits.where('type', '==', 'WORKSHOP').count().get(),
         db.collection(COLLECTIONS.system).doc(SYSTEM_DOCUMENTS.capacity).get(),
         Promise.all(WORKSHOP_IDS.map((id) => db.collection(COLLECTIONS.workshops).doc(id).get())),
       ]);
       const workshops = Object.fromEntries(workshopSnapshots.map((snapshot) => [snapshot.id, snapshot.data()]));
-      return buildDashboard({
-        registrations: rawRegistrations,
-        payments,
+      const value = buildDashboard({
+        registrations: registrations.docs.map(doc => doc.data()),
+        payments: payments.docs.map(doc => doc.data()),
         capacity: capacitySnapshot.data(),
         workshops,
-        checkins,
       });
+      value.attendance = { event: event.data().count, workshop: workshop.data().count };
+      cached = { until: Date.now() + cacheMs, value };
+      return value;
+    },
+
+    async page({ limit = '25', after }) {
+      if (typeof limit !== 'string' || !/^(?:[1-9]|1[0-9]|2[0-5])$/.test(limit)
+        || (after !== undefined && (typeof after !== 'string' || !/^[A-Z0-9-]{1,80}$/.test(after)))) {
+        throw new AppError('INVALID_ADMIN_FILTERS', 'Invalid page parameters.', 400);
+      }
+      let query = records.orderBy('registrationId');
+      if (after) query = query.startAfter(after);
+      const page = await query.limit(Number(limit)).get();
+      const { registrations } = await readRegistrationsAndPayments(page);
+      return { registrations, next: page.size === Number(limit) ? page.docs.at(-1).data().registrationId : null };
     },
 
     async registrations() {
@@ -387,9 +426,10 @@ export function createAdminReportingService({ db }) {
     },
 
     async registration(registrationId) {
-      const { registrations } = await readRegistrationsAndPayments();
-      const registration = registrations.find((item) => item.registrationId === registrationId);
-      if (!registration) throw new AppError('REGISTRATION_NOT_FOUND', 'Registration not found.', 404);
+      const page = await records.where('registrationId', '==', registrationId).limit(2).get();
+      if (page.size !== 1) throw new AppError('REGISTRATION_NOT_FOUND', 'Registration not found.', 404);
+      const { registrations: [registration], payments } = await readRegistrationsAndPayments(page);
+      registration.paymentAttempts = payments.map(publicPayment);
       return registration;
     },
 
