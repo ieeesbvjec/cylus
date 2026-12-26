@@ -78,8 +78,8 @@ header {
   font-family: var(--sans);
 }
 .presenter, .ieee, .tickets, nav { display: flex; align-items: center }
+.ieee, .signature .mark { color: #00679a }
 .ieee {
-  color: #00558a;
   font-size: 3.76rem;
   font-weight: 800;
   letter-spacing: .016em;
@@ -471,4 +471,26 @@ footer i { color: #be0708; font-style: normal }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
+}
+
+/* Liquid theme toggle (theme-blob.js). Both snapshots are pinned opaque and
+   stacked by z-index; the JS animates a moving clip path on the one carrying
+   the blob: the incoming white snapshot grows out of the button for
+   dark -> light, the outgoing white one drains back in for light -> dark. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal }
+:root.blob-grow::view-transition-new(root) { z-index: 9999 }
+:root.blob-grow::view-transition-old(root) { z-index: 1 }
+:root.blob-drain::view-transition-old(root) { z-index: 9999 }
+:root.blob-drain::view-transition-new(root) { z-index: 1 }
+
+.cylus-blob {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483000;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important }
 }

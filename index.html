@@ -4,15 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf7f2">
-  <title>CYLUS 2025 — IEEE</title>
+  <script>
+    try {
+      if (localStorage.getItem('cylus-theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {}
+  </script>
+  <title>CYLUS — IEEE SB VJEC</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=ieee-blue">
   <link rel="stylesheet" href="guide.css">
   <script src="assets/glass.js" defer></script>
   <script src="loop.js" defer></script>
-  <script src="main.js" defer></script>
+  <link rel="stylesheet" href="stations.css?v=ieee-blue">
+  <script src="events.js" defer></script>
+  <script src="scenes.js" defer></script>
+  <script src="theme-blob.js" defer></script>
+  <script src="main.js?v=ieee-blue" defer></script>
 </head>
 <body>
+  <a class="skip" href="#about">Skip to event guide</a>
   <main>
   <div class="landing" id="home">
     <div class="contour top" aria-hidden="true"></div>
@@ -22,7 +32,7 @@
 
     <header>
       <div class="presenter">
-        <div class="ieee"><img src="assets/ieee.svg" alt="">IEEE</div>
+        <div class="ieee"><img src="assets/ieee.svg?v=blue-diamond" width="40" height="40" alt="">IEEE</div>
         <div class="branch"><img src="assets/ieee-sb-vjec.svg" alt="">IEEE SB VJEC</div>
       </div>
       <button type="button" class="hamburger" aria-label="Main menu" aria-expanded="false" aria-controls="main-links"><span></span></button>
@@ -31,14 +41,14 @@
         <button type="button" data-panel="about">About</button>
         <button type="button" data-panel="events">Events</button>
         <button type="button" data-panel="schedule">Schedule</button>
-        <button type="button" class="compact-link" data-panel="tracks">Workshops</button>
         <button type="button" class="compact-link" data-panel="speakers">Speakers</button>
         <button type="button" class="compact-link" data-panel="field">Trek</button>
         <button type="button" data-panel="contact">Contact</button>
         <i class="indicator" aria-hidden="true"></i>
       </nav>
       <div class="ticket-wrap">
-        <span class="system-id">SYS_01&nbsp; // &nbsp;JPN-2025</span>
+        <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
+        <span class="system-id">SYS_01&nbsp; // &nbsp;VJEC</span>
         <button type="button" class="tickets" data-panel="tickets">
           Get tickets
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13"/></svg>
@@ -129,20 +139,15 @@
         <circle cx="287" cy="203" r="2.5" fill="#003899"/>
       </svg>
 
-      <div class="activities" role="group" aria-label="Featured events">
-        <button data-panel="talks"><b>01</b><span>/</span>Technical talks</button>
-        <button data-panel="trek"><b>02</b><span>/</span>Trekking</button>
-        <button data-panel="hunt"><b>03</b><span>/</span>Treasure hunt</button>
-        <button data-panel="prom"><b>04</b><span>/</span>Prom night</button>
-      </div>
+      <div class="activities" role="group" aria-label="Featured events"></div>
       <div class="edition" aria-hidden="true">
-        <span>EST. 2025<br>— VOL.01</span>
-        <span>Technical talks / Trekking / Treasure hunt<br>Prom night</span>
+        <span>SYS. 01<br>— VOL.01</span>
+        <span>One loop / Eight stations<br>Build. Explore. Celebrate.</span>
         <i class="barcode"></i>
-        <span>CYLUS 2025 VOL.01</span>
-        <span>EST. 2025<br>— VOL.01</span>
+        <span>CYLUS VOL.01</span>
+        <span>SYS. 01<br>— VOL.01</span>
       </div>
-      <span class="serial" aria-hidden="true">SYS. 01 / 2025<br>35°40′ / 139°46′</span>
+      <span class="serial" aria-hidden="true">SYS. 01 / VJEC<br>08 STATIONS</span>
     </section>
 
     <footer>
@@ -150,8 +155,8 @@
       <div class="baseline" aria-hidden="true"></div>
       <div class="detail date">
         <h2>Date</h2>
-        <p>TBA<i>.</i></p>
-        <span>To be announced</span>
+        <p><b data-info="date"></b><i>.</i></p>
+        <span></span>
       </div>
       <div class="detail venue">
         <svg viewBox="0 0 26 55" fill="none" stroke="currentColor" aria-hidden="true">
@@ -159,19 +164,20 @@
           <circle cx="13" cy="11.5" r="4.8"/>
         </svg>
         <h2>Venue</h2>
-        <p>TBA<i>.</i></p>
-        <span>To be announced</span>
+        <p><b data-info="venue"></b><i>.</i></p>
+        <span></span>
       </div>
-      <div class="coordinates"><span>01</span><span>N 35° 40′ 57″<br>E 139° 46′ 19″</span></div>
-      <div class="copyright">© IEEE <em>—</em> Technical Talks / Engineering</div>
-      <div class="code"><i class="barcode"></i>CYLUS-2025-01</div>
+      <div class="coordinates"><span>01</span><span></span></div>
+      <div class="copyright">© IEEE <em>—</em> SB VJEC</div>
+      <div class="code"><i class="barcode"></i>CYLUS-VJEC-01</div>
     </footer>
   </div>
   <div class="guide">
     <div class="indexbar" role="navigation" aria-label="Event guide">
       <a class="mini" href="#home">CYLUS</a>
       <button type="button" class="hamburger" aria-label="Event guide menu" aria-expanded="false" aria-controls="guide-links"><span></span></button>
-      <div id="guide-links"><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#tracks">Workshops</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
+      <div id="guide-links"><a href="#about">about</a><a href="#events">events</a><a href="#schedule">schedule</a><a href="#speakers">speakers</a><a href="#field">Trek</a><a href="#contact">contact</a></div>
+      <button type="button" class="theme-switch" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button>
       <a class="passlink" href="#tickets">Tickets ↗</a>
     </div>
     <section id="about" class="sheet">
@@ -179,83 +185,69 @@
       <div class="split">
         <h2>Inside<br>CYLUS<span>.</span></h2>
         <div><p class="lead">How much can you fit into two days with a group of engineers?</p>
-          <p>At CYLUS, a question from a technical talk can turn into a workshop project. The people you meet at the first session might be the ones who crack the last clue with you on the treasure hunt.</p>
-          <a href="#schedule">Explore the program ↓</a>
+          <p data-info="about"></p>
+          <a href="#events">Explore the eight stations ↓</a>
         </div>
       </div>
     </section>
-    <section id="events" class="sheet">
-      <div class="label">02 / Featured events</div>
-      <div class="split">
-        <figure><svg viewBox="0 0 500 340" aria-hidden="true"></svg><figcaption>Fig. <span id="fig">01</span> &nbsp; / &nbsp; CYLUS &nbsp; +</figcaption></figure>
-        <div class="eventlist">
-          <details id="talks" name="events" open><summary>Technical talks</summary><p>Hear how engineers choose their tools, work through failed attempts and decide when a project is ready to ship. Bring a question for the speakers.</p><a href="#speakers">Guest sessions ↘</a></details>
-          <details id="trek" name="events"><summary>Trekking</summary><p>Trade the workshop table for a walk in the hills. Get to know students from other teams along the trail.</p><a href="#field">Trail guide ↘</a></details>
-          <details id="hunt" name="events"><summary>Treasure hunt</summary><p>Split the clues among teammates and compare answers to find the next checkpoint. Team sizes and the starting point will follow with the final schedule.</p></details>
-          <details id="prom" name="events"><summary>Prom night</summary><p>Meet back on the dance floor for music and a final evening with the people you met at CYLUS. Dress code and entry details will follow.</p></details>
+    <section id="events" aria-label="One loop, eight stations">
+      <div class="event-intro">
+        <div class="label">02 / Featured events</div>
+        <div class="event-heading">
+          <h2>Eight stations<span>.</span></h2>
+          <p>One loop. Three acts. Eight ways in.</p>
+          <button type="button" id="expand-all" aria-controls="station-list">Expand all <span aria-hidden="true">+</span></button>
         </div>
       </div>
+      <div class="panels" id="station-list"></div>
     </section>
-    <section id="schedule" class="sheet dark">
-      <div class="label">03 / Proposed itinerary</div>
+    <section id="schedule" class="sheet">
+      <div class="label">03 / Proposed itinerary — still being confirmed</div>
       <div class="split">
-        <div><h2>Program<span>.</span></h2>
+        <div><h2>Programme<span>.</span></h2>
           <p>Choose a day to see the plan. Dates and session times are still being confirmed.</p>
           <div class="days" role="group" aria-label="Program day"><button aria-pressed="true" aria-controls="day1">Day 01</button><button aria-pressed="false" aria-controls="day2">Day 02</button></div>
         </div>
         <div aria-live="polite">
-          <ol id="day1">
-            <li><small>Afternoon</small>Arrival &amp; check-in</li>
-            <li><small>Opening</small>Welcome from IEEE</li>
-            <li><small>Evening</small><a href="#speakers">Guest technical talk ↗</a></li>
-            <li><small>Social</small>Dinner &amp; team introductions</li>
-            <li><small>Night</small>Live music</li>
-          </ol>
-          <ol id="day2" hidden>
-            <li><small>Morning</small><a href="#tracks">Parallel workshops ↗</a></li>
-            <li><small>Midmorning</small>Panel discussion</li>
-            <li><small>Before lunch</small><a href="#hunt">Treasure hunt ↗</a></li>
-            <li><small>Afternoon</small><a href="#field">Group trek ↗</a></li>
-            <li><small>Evening</small>Campfire &amp; dinner</li>
-            <li><small>Finale</small><a href="#prom">Prom night ↗</a></li>
-          </ol>
+          <ol id="day1"></ol>
+          <ol id="day2" hidden></ol>
         </div>
       </div>
     </section>
-    <section id="tracks" class="sheet">
-      <div class="label">04 / Proposed workshop tracks</div>
-      <h2>Workshops<span>.</span></h2>
-      <p>The plan includes three parallel sessions. Open a track to see what you’d build.</p>
-      <div class="tracks">
-        <details><summary><svg viewBox="0 0 500 340" aria-hidden="true"></svg>Python &amp; data</summary><p>Take a messy dataset, clean it in a Python notebook and turn one pattern into a chart you can explain. Some familiarity with Python will help.</p></details>
-        <details><summary><svg viewBox="0 0 500 340" aria-hidden="true"></svg>Machine learning</summary><p>Train a small classifier, test it against examples it hasn’t seen and find out why some predictions go wrong. Bring a laptop for the exercises.</p></details>
-        <details><summary><svg viewBox="0 0 500 340" aria-hidden="true"></svg>GitHub × AI</summary><p>Pair up to take an issue from first commit to pull request. Use an AI assistant to suggest a change, then review the diff and test the result together.</p></details>
-      </div>
-    </section>
     <section id="speakers" class="sheet split">
-      <div><div class="label">05 / Guest sessions</div><h2>Speakers<span>.</span></h2></div>
-      <div><p class="lead">Who’s joining us?</p><p>The program includes a guest talk, workshop mentors and a panel discussion. Speaker names, affiliations and session topics will appear here as guests confirm.</p>
-      <a href="mailto:ieeesb@vjec.ac.in?subject=CYLUS%20speaker%20proposal">Propose a talk ↗</a></div>
+      <div><div class="label">04 / Guest sessions</div><h2>Speakers<span>.</span></h2></div>
+      <div><p class="lead">Who’s joining us?</p><p data-info="speakers"></p>
+      <a href="mailto:?subject=CYLUS%20speaker%20proposal">Propose a talk ↗</a></div>
     </section>
     <section id="field" class="sheet">
-      <div class="label">06 / Field guide</div>
-      <h2>The trek<span>.</span></h2>
-      <p>The plan for day two takes us into the hills for a group trek and back for a campfire. The route, distance, transport and meeting point will be confirmed before registration.</p>
-      <details><summary>What to pack</summary><p>Start with walking shoes, a refillable water bottle and a light rain jacket. Check the final trail briefing for any additional gear.</p></details>
+      <div class="label">05 / Field guide</div>
+      <h2>Paithalmala<span>.</span></h2>
+      <p data-info="field"></p><p data-info="logistics"></p>
+      <details><summary>What to pack</summary><p data-info="pack"></p></details>
       <svg id="ridge" viewBox="0 0 1200 300" aria-hidden="true"></svg>
     </section>
     <section id="tickets" class="sheet split">
-      <div><div class="label">07 / Registration</div><h2>Tickets<span>.</span></h2>
-      <p>Registration hasn’t opened yet. Pass prices, inclusions and the booking link will be published here.</p></div>
+      <div><div class="label">06 / Registration</div><h2>Tickets<span>.</span></h2>
+      <p data-info="registration"></p></div>
       <div class="stub"><div>CYLUS <small>IEEE &nbsp; / &nbsp; Admission</small></div>
-      <div>IEEE member <b>TBA</b></div><div>Non-member <b>TBA</b></div>
-      <a href="mailto:ieeesb@vjec.ac.in?subject=CYLUS%20ticket%20enquiry">Ask about tickets ↗</a></div>
+      <div>IEEE member <b data-info="member"></b></div><div>Non-member <b data-info="guest"></b></div>
+      <a href="mailto:?subject=CYLUS%20ticket%20enquiry">Ask about tickets ↗</a></div>
     </section>
-    <section id="contact" class="sheet dark"><div class="label">08 / Contact</div>
-      <div class="split"><h2>Get in touch<span>.</span></h2><div><a href="mailto:ieeesb@vjec.ac.in">ieeesb@vjec.ac.in ↗</a><p>IEEE Student Branch VJEC<br>Vimal Jyothi Engineering College<br>Chemperi, Kannur, Kerala</p></div></div>
+    <section id="contact" class="sheet"><div class="label">07 / Contact</div>
+      <div class="split"><h2>Get in touch<span>.</span></h2><div><a href="mailto:"> ↗</a><p data-info="address"></p></div></div>
       <div class="endline"><span>© IEEE SB VJEC</span><a href="#home">Back to top ↑</a></div>
     </section>
   </div>
   </main>
+  <!-- Gooey metaball filter shared by the liquid panel meniscus. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="goo">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" result="sharp"/>
+        <feComposite in="SourceGraphic" in2="sharp" operator="atop"/>
+      </filter>
+    </defs>
+  </svg>
 </body>
 </html>

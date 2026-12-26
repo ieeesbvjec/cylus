@@ -70,12 +70,20 @@
     return hit;
   }
 
-  function buildMesh(spine) {
-    const vertices = [], indices = [];
+  async function buildMesh(spine) {
+    const columns = 32;
+    const vertices = new Float32Array(spine.length * (columns + 1) * 12);
+    const indices = new Uint16Array((spine.length - 1) * columns * 6);
+    let index = 0;
+    let frameStart = performance.now();
     const route = document.getElementById('route');
     const length = route.getTotalLength();
     const samples = [];
     for (let l = 0; l <= length; l += 2) {
+      if (l % 32 === 0 && performance.now() - frameStart > 8) {
+        await nextFrame();
+        frameStart = performance.now();
+      }
       const p = route.getPointAtLength(l);
       const sample = project(spine,p.x,p.y);
       if (sample && (!samples.length || sample.s > samples.at(-1).s)) {
@@ -83,8 +91,6 @@
       }
     }
 
-
-    const columns = 32;
     let k = 1;
     for (const [i,row] of spine.entries()) {
       const {cx,cy,depth,s,rx,ry,nx,ny} = row;
@@ -93,17 +99,18 @@
       const t = Math.max(0,Math.min(1,(s-a.s)/(b.s-a.s)));
       const line = a.v + (b.v-a.v)*t;
       const travel = a.l + (b.l-a.l)*t + Math.min(0,s-a.s) + Math.max(0,s-b.s);
+      const margin = 1+9/Math.hypot(rx,ry);
       for (let j = 0; j <= columns; j++) {
-        const n = vertices.length / 12;
-        const v = (2*j/columns-1) * (1+9/Math.hypot(rx,ry));
-        vertices.push(cx,cy,depth,s, rx,ry,nx,ny, v,travel,line,0);
-        if (i && j) indices.push(n-columns-2,n-columns-1,n, n,n-1,n-columns-2);
+        const n = i*(columns+1)+j;
+        const v = (2*j/columns-1)*margin;
+        vertices.set([cx,cy,depth,s,rx,ry,nx,ny,v,travel,line,0],n*12);
+        if (i && j) {
+          indices.set([n-columns-2,n-columns-1,n,n,n-1,n-columns-2], index);
+          index += 6;
+        }
       }
     }
-    return {
-      vertices: new Float32Array(vertices), indices: new Uint16Array(indices),
-      length
-    };
+    return {vertices,indices,length};
   }
 
   // Cache the coordinates of the original strip once. Looking them up
@@ -275,7 +282,14 @@
       float red = smoothstep(.13,.47,base.r-base.g);
       float silver = mix(.63,.17,smoothstep(.69,1.,abs(v)))*(1.-red*.82);
       float wet = max(wall,force)*activeFlow;
-      vec3 lit = mix(clamp((base.rgb-.5)*1.16+.5,0.,1.),chrome,mix(silver,1.,wet));
+      // Print the red artwork at full saturation, as on the master poster:
+      // the source texture carries a desaturated brick red, so red-masked
+      // pixels get a luminance-preserving saturation boost before the
+      // chrome reflections blend in.
+      vec3 art = clamp((base.rgb-.5)*1.16+.5,0.,1.);
+      float ink = dot(art,vec3(.299,.587,.114));
+      art = clamp(mix(vec3(ink),art,1.+.45*red),0.,1.);
+      vec3 lit = mix(art,chrome,mix(silver,1.,wet));
       lit += vec3(.8,.92,1.)*.19*pow(glint,34.)*(1.-red);
       lit *= 1.-.57*wall*(1.-smoothstep(.0,.17,z));
 
@@ -406,13 +420,22 @@
     return program;
   }
 
-  function start() {
+  // Retain the static glass while preparing the animated surface.
+  // Split CPU mesh work and GPU setup across frames on slower devices.
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  async function start() {
+    if (motion.matches) {
+      motion.addEventListener('change',start,{once:true});
+      return;
+    }
+    const spine = buildSpine();
+    await nextFrame();
+    const {vertices,indices,length} = await buildMesh(spine);
+    await nextFrame();
     const gl = canvas.getContext('webgl2', {alpha:true,premultipliedAlpha:false,antialias:false});
     if (!gl) return;
     const atlas = compile(gl,mapVertex,mapFragment);
     if (!atlas) return;
-    const spine = buildSpine();
-    const {vertices,indices,length} = buildMesh(spine);
     let low = Infinity, high = -Infinity;
     for (let i=0; i<vertices.length; i+=12) {
       const offset = vertices[i+9]-vertices[i+3];

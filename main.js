@@ -1,3 +1,31 @@
+const themeSwitches = document.querySelectorAll('.theme-switch');
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#101113' : '#faf7f2';
+  for (const image of document.querySelectorAll('.row-sketch img')) {
+    image.src = previewURL(image.dataset.event, dark);
+  }
+  for (const button of themeSwitches) {
+    button.setAttribute('aria-pressed', String(dark));
+    button.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  }
+}
+applyTheme(document.documentElement.dataset.theme === 'dark');
+// The theme switch pours a liquid blob out of the clicked button (or its
+// centre for keyboard activation) — see theme-blob.js.
+for (const button of themeSwitches) button.addEventListener('click', e => {
+  const rect = button.getBoundingClientRect();
+  const fromPointer = e.clientX > 0 || e.clientY > 0;
+  CylusBlob.toggle(
+    fromPointer ? e.clientX : rect.left + rect.width / 2,
+    fromPointer ? e.clientY : rect.top + rect.height / 2,
+    goingDark => {
+      applyTheme(goingDark);
+      try { localStorage.setItem('cylus-theme', goingDark ? 'dark' : 'light'); } catch {}
+    }
+  );
+});
+
 const nav = document.querySelector('nav');
 const indicator = nav.querySelector('.indicator');
 const home = nav.querySelector('.home');
@@ -20,25 +48,14 @@ home.onclick = () => {
   home.scrollIntoView({block:'nearest'});
   window.scrollTo(0,0);
 };
-for (const button of document.querySelectorAll('[data-panel]')) {
-  button.onclick = () => {
-    const id = button.dataset.panel;
-    if (location.hash === '#'+id) {
-      document.getElementById(id).scrollIntoView();
-      showEvent();
-    }
-    else location.hash = id;
-  };
-}
-function showEvent() {
-  const target = document.getElementById(location.hash.slice(1));
-  if (!target?.matches('.eventlist details')) return;
-  target.open = true;
-  document.getElementById('events').scrollIntoView();
-}
-window.addEventListener('hashchange',showEvent);
-showEvent();
+document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-panel]');
+  if (!button) return;
 
+  const id=button.dataset.panel;
+  if(location.hash==='#'+id) reveal(id);
+  else location.hash=id;
+});
 const compact = matchMedia('(max-width: 1024px), (orientation: portrait)');
 for (const toggle of document.querySelectorAll('.hamburger')) {
   const links = document.getElementById(toggle.getAttribute('aria-controls'));
@@ -67,12 +84,11 @@ for (const day of days) day.onclick = () => {
   }
 };
 
-// Parametric line drawings for the four events and workshop plates.
+// Parametric line drawings for the workshop plates and field guide.
 const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
 const path = d => '<path d="'+d+'"/>';
 const ink = shapes => '<g fill="none" stroke="currentColor" stroke-width="1.6">'+shapes+'</g>';
 const sun = (x,y,r) => '<circle fill="#df0000" cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
-const orbit = (n,rx,ry,step) => repeat(n,i=>'<ellipse cx="250" cy="170" rx="'+rx+'" ry="'+ry+'" transform="rotate('+i*step+' 250 170)"/>');
 function terrain(w,h) {
   return sun(.69*w,h*.37,h*.31)+ink(repeat(43,i=>{
     const z=i/42;
@@ -86,22 +102,279 @@ function terrain(w,h) {
     return path(d);
   }));
 }
-const figures = [
-  ()=>sun(345,130,78)+ink(orbit(38,187,66,2.3)),
-  ()=>terrain(500,340),
-  ()=>sun(250,170,95)+ink(repeat(32,i=>'<rect x="145" y="65" width="210" height="210" transform="rotate('+i*2.8+' 250 170) scale(1)"/>')+path('M250 0V340M40 170H460')),
-  ()=>sun(250,170,120)+ink(repeat(85,i=>{const x=i*5+40,r=12+Math.sin(i*.11)**2*90+28*Math.cos(i*.4)**2;return path('M'+x+' '+(170-r)+'v'+r*2)})),
-  ()=>sun(320,135,80)+ink(repeat(24,i=>path('M35 '+(270-i*3)+' Q145 '+(310-i*13)+' 235 '+(155+i*4)+' T465 '+(45+i*4)))),
-  ()=>sun(250,170,56)+ink(orbit(20,148,63,9)),
-  ()=>sun(175,188,96)+ink(repeat(32,i=>path('M'+(66+6*i)+' 286l132 -230h110l-132 230Z')))
-];
-function illustrate(i) {
-  document.querySelector('figure svg').innerHTML=figures[i]();
-  document.getElementById('fig').textContent='0'+(i+1);
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const number = i => '0'+(i+1);
+const link = i => '#station-'+stations[i].id;
+for (const node of all('[data-info]')) node.innerHTML=info[node.dataset.info];
+for (const key of ['date','venue']) {
+  $('.'+key+' > span').textContent=info[key]==='TBA'?'To be announced':'';
 }
-document.querySelectorAll('.eventlist details').forEach((item,i)=>{
-  item.ontoggle=()=>{if(item.open) illustrate(i)};
-  if(item.open) illustrate(i);
+$('.coordinates span:last-child').innerHTML=info.coordinates.replace(' / ','<br>');
+for (const a of all('[href^="mailto:"]')) a.href=a.href.replace('mailto:','mailto:'+info.email);
+$('#contact a').prepend(info.email);
+
+info.days.forEach((day,i)=>{
+  $('#day'+(i+1)).innerHTML=day.map(item=>`<li><small>${info.time}</small>${typeof item==='number'?
+    `<a href="${link(item)}">${stations[item].name} ↗</a>`:item}</li>`).join('');
 });
-document.querySelectorAll('.tracks svg').forEach((svg,i)=>svg.innerHTML=figures[i+4]());
-document.getElementById('ridge').innerHTML=terrain(1200,300);
+$('.activities').innerHTML=[0,3,6,3].map((i,j)=>{
+  const [tag,name]=j===3?['04',stations[i].id]:acts[j].split(' — ');
+  return `<button data-panel="${link(i).slice(1)}"><b>${tag}</b><span>/</span>${name}</button>`;
+}).join('');
+// The poster pairs have different lettering proportions. Values are measured
+// cap boxes on the 1280 × 800 and 900 × 800 reference sheets.
+const lettering = [
+  [[503,113],[287,113,125]],
+  [[529,134]],
+  [[407,163]],
+  [[405,147],[217,36,164]],
+  [[344,94],[263,115,103]],
+  [[344,82],[258,112,92]],
+  [[377,137]],
+  [[245,115],[383,113,125]]
+];
+function posterTitle(s,i) {
+  const spec=lettering[i];
+  const [width]=spec[0], last=spec.at(-1);
+  const height=last[1]+(last[2]||0);
+  const lines=spec.map(([w,h,offset=0],j)=>{
+    const shear = (i===3 || i===2) ? .145 : .185;
+    const length=w-shear*h;
+    const trek=i===3&&j===1;
+    const text=trek?'<tspan fill="var(--red)">/ </tspan>'+s.title[j]:
+      s.title[j].replace(' + ','<tspan fill="var(--red)" font-size=".88em"> + </tspan>');
+    return `<text transform="translate(0 ${offset+h}) skewX(-${Math.atan(shear)*180/Math.PI})" font-size="${h/.86}"
+      textLength="${length}" lengthAdjust="spacingAndGlyphs" letter-spacing="${trek?'.15em':'.004em'}">${text}</text>`;
+  }).join('');
+  return `<div class="plate-title" aria-hidden="true"><svg viewBox="0 0 ${Math.max(width,last[0])} ${height}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg></div>`;
+}
+
+const chipIcons={
+  calendar:'M2 5H22V22H2ZM2 10H22M7 2V8M17 2V8M6 14H10M14 14H18M6 18H10',
+  mic:'M9 5a3 3 0 0 1 6 0v8a3 3 0 0 1 -6 0ZM5 11v2a7 7 0 0 0 14 0v-2M12 20V23M8 23H16',
+  chat:'M3 4H21V17H12L7 21V17H3ZM7 10h1m3 0h1m3 0h1',
+  hand:'M7 13V5q1 -3 3 0v6V3q1.5 -3 3 0v8V4q1 -3 3 0v8V7q2 -2 3 0v9q-3 12 -11 4L2 11q1 -3 5 2Z',
+  laptop:'M4 5H20V17H4ZM4 17L1 20H23L20 17M11 18h2',
+  layers:'M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17',
+  team:'M8 12a4 4 0 1 0 -.1 0M1 21v-2a7 7 0 0 1 14 0v2M15 5a4 4 0 1 1 0 7q7 0 7 9',
+  clock:'M12 2a10 10 0 1 0 .1 0M12 6v6l4 3',
+  code:'M7 6L1 12L7 18M17 6L23 12L17 18M15 2L9 22',
+  hill:'M1 20L9 4L17 20ZM12 10L16 5L23 20H17M6 11L9 12L11 10',
+  route:'M7 4a3 3 0 1 1 -6 0a3 3 0 1 1 6 0M23 4a3 3 0 1 1 -6 0a3 3 0 1 1 6 0M16 19a3 3 0 1 1 -6 0a3 3 0 1 1 6 0M4 7L11 17M15 17L20 7',
+  pack:'M4 21V10q0 -6 8 -6t8 6v11ZM9 4V1h6v3M8 21v-9h8v9M9 15h6M1 12v7M23 12v7',
+  pin:'M12 22Q-3 6 12 2Q27 6 12 22ZM15 9a3 3 0 1 0 -6 0a3 3 0 1 0 6 0',
+  target:'M12 4a8 8 0 1 0 .1 0M12 1v7m0 8v7M1 12h7m8 0h7',
+  levels:'M3 21V10H6V21ZM10 21V3H13V21ZM17 21V7H20V21Z',
+  game:'M3 5h18v14H3ZM6 12h6M9 9v6m6 -2h1m1 -3h1',
+  moon:'M11 2A10 10 0 1 0 22 15A10 10 0 0 1 11 2Z',
+  music:'M8 18V5L20 2V15M8 8L20 5M8 18a3 3 0 1 0 -6 0a3 3 0 1 0 6 0M20 15a3 3 0 1 0 -6 0a3 3 0 1 0 6 0',
+  flame:'M12 1C12 8 1 9 6 19Q12 26 18 19Q23 13 17 8L16 12Q16 5 12 1ZM12 13Q5 22 14 21Q17 20 12 13Z',
+  disc:'M12 2a10 10 0 1 0 .1 0M12 8a4 4 0 1 0 .1 0M5 12q1 -5 6 -7',
+  star:'M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1Z'
+};
+const ieeeMark='<span class="mark"><img src="assets/ieee.svg?v=blue-diamond" width="40" height="40" alt="">IEEE</span>';
+function masthead(i) {
+  if(i<2) return `<div class="mast">
+    <a class="signature" href="#home">${ieeeMark}<span>CYLUS <i></i><small>IEEE Student Branch VJEC</small></span></a>
+    <div class="quick"><a href="#about">About</a> / <a href="#events" aria-current="location">Events</a> / <a href="#schedule">Schedule</a> / <a href="#contact">Contact</a></div>
+    </div>`;
+  if(i<4) return `<div class="mast"><a href="#home"><b>CYLUS</b> <em>/</em> — IEEE</a><span>CYLUS — ACTS</span></div>`;
+  if(i<6) return '';
+  return `<div class="mast"><a class="signature" href="#home">${ieeeMark}<span>C Y L U S <em>/</em><small>College event — Act III</small></span></a>
+    <span>CYLUS <em>/</em> IEEE — Sections 07—08</span></div>`;
+}
+
+function station(s,i) {
+  const buttons=i===5?`<div class="tiles" role="group" aria-label="Move the red tile">${repeat(18,k=>
+    `<button aria-label="Tile ${k+1}" aria-pressed="${k===7}"></button>`)}</div>`:'';
+  const icons=s.icons.split(' ');
+  const chips=s.chips.map((chip,j)=>`<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${chipIcons[icons[j]]}"/></svg>${chip}</li>`).join('');
+  const next=i<7?`<a class="next" href="${link(i+1)}" aria-label="Next station, ${stations[i+1].name}">→</a>`:'';
+  const footer=i<4?`<span>16:9 &nbsp; — &nbsp; Section ${number(i)}</span>`:i<6?'<a href="#home">CYLUS <em>/</em> IEEE</a>':
+    i===6?`<a href="${link(i+1)}">08 / ${stations[i+1].name} →</a>`:
+    '<a href="#schedule">See the programme ↓</a><a href="#tickets">Get tickets ↗</a>';
+  return `<article class="event-unit" id="station-${s.id}">
+    ${eventRow(s,i)}
+    <div class="station-body" id="${s.id}-body">
+    <div class="pour">
+    <div class="station pair-${Math.floor(i/2)+1}">
+    <div class="registration" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    ${masthead(i)}
+    <div class="tag"><strong>${number(i)}</strong><span>/</span>${s.name}</div>
+    <div class="act">${acts[s.act]}</div>
+    <div class="theme">${s.theme}</div>
+    ${posterTitle(s,i)}
+    ${i<2?chromeRing(i):''}
+    <p class="hook">${s.hook}</p>
+    <ul class="chips">${chips}</ul>
+    <div class="drawing" data-scene="${i}">${buttons}</div>
+    <div class="under">
+      <a class="explore" href="#${s.id}-info">
+        ${i>=6?'Explore':s.cue}${i<2?'<span>→</span>':''}
+      </a>
+      ${i>=6?`<span>— &nbsp; ${number(i)} / 08 — Celebrate</span>`:''}
+      ${next}
+    </div>
+    <div class="folio">${footer}</div>
+    </div>
+    ${eventInfo(s,i)}
+    <i class="meniscus" aria-hidden="true"></i>
+    </div>
+    </div>
+  </article>`;
+}
+$('.panels').innerHTML=stations.map(station).join('');
+
+function previewURL(id, dark = document.documentElement.dataset.theme === 'dark') {
+  return 'assets/preview-' + id + (dark ? '-dark' : '') + '.webp';
+}
+function eventRow(s,i) {
+  const [act,action]=acts[s.act].split(" — ");
+  return `<h3 class="row-heading">
+    <button type="button" class="event-toggle" aria-expanded="false" aria-controls="${s.id}-body" aria-label="${s.name}">
+      <span class="row-number">${number(i)}</span>
+      <span class="row-sketch" aria-hidden="true"><img data-event="${s.id}" src="${previewURL(s.id)}" alt="" decoding="async"></span>
+      <span class="row-title">${s.name}</span>
+      <span class="row-theme">${s.theme}</span>
+      <span class="row-act"><b>${act}</b> / ${action}</span>
+      <span class="sign" aria-hidden="true"></span>
+    </button>
+  </h3>`;
+}
+
+function eventInfo(s,i) {
+  const [destination,caption]=related[i];
+  const extra=[info.speakers,info.workshops,info.hackathon,info.logistics,info.hunt,'','',info.prom][i];
+  return `<div class="event-info" id="${s.id}-info">
+    <div class="info-title"><span>${number(i)} / ${s.theme}</span><strong>${s.name}</strong></div>
+    <div class="info-description">
+      <p>${s.description}</p>
+      ${extra?`<p>${extra}</p>`:''}
+      <div class="info-links">
+        <a href="#${destination}">${caption} ↗</a>
+        ${destination!=='tickets'?'<a href="#tickets">Tickets ↗</a>':''}
+      </div>
+    </div>
+    <button type="button" class="collapse" aria-label="Collapse ${s.name}">Collapse <span aria-hidden="true">−</span></button>
+  </div>`;
+}
+
+function setOpen(unit,open) {
+  unit.classList.toggle('open',open);
+  unit.querySelector('.event-toggle').setAttribute('aria-expanded',String(open));
+}
+function updateControls() {
+  const allOpen=units.every(unit=>unit.classList.contains('open'));
+  expandAll.innerHTML=allOpen?'Collapse all <span aria-hidden="true">−</span>':'Expand all <span aria-hidden="true">+</span>';
+  syncBar();
+}
+
+const units=all('.event-unit');
+const expandAll=$('#expand-all');
+const guideBar=$('.indexbar');
+const events=$('#events');
+const originalPositions=new WeakMap();
+
+expandAll.addEventListener('click',()=>{
+  const open=units.some(unit=>!unit.classList.contains('open'));
+  for(const unit of units){
+    originalPositions.delete(unit);
+    setOpen(unit,open);
+  }
+  updateControls();
+});
+
+function switchPanel(unit) {
+  const open=!unit.classList.contains('open');
+  if(open) originalPositions.set(unit,unit.getBoundingClientRect().top);
+  setOpen(unit,open);
+  updateControls();
+  const button=unit.querySelector('.event-toggle');
+  button.focus({preventScroll:true});
+  if(open) {
+    unit.scrollIntoView({block:'start'});
+  } else {
+    // The bottom close button can be well below the viewport. Bring back the
+    // row that launched the panel, keeping the neighbouring options in sight.
+    const offset=Math.max(64,Math.min(originalPositions.get(unit)??innerHeight*.35,innerHeight-unit.offsetHeight));
+    window.scrollBy({top:unit.getBoundingClientRect().top-offset,behavior:'instant'});
+    if(location.hash===('#'+unit.id)||location.hash==='#'+unit.querySelector('.event-info').id) {
+      history.replaceState(null,'','#events');
+    }
+  }
+}
+events.addEventListener('click',e=>{
+  const toggle=e.target.closest('.event-toggle,.collapse');
+  if(toggle) switchPanel(toggle.closest('.event-unit'));
+});
+events.addEventListener('keydown',e=>{
+  const unit=e.target.closest('.event-unit.open');
+  if(e.key==='Escape' && unit) switchPanel(unit);
+});
+for (const tile of all('.tiles button')) tile.onclick=()=>{
+  $('.tiles [aria-pressed=true]').setAttribute('aria-pressed','false');
+  tile.setAttribute('aria-pressed','true');
+};
+// Reserve the whole drawing box up front. Build detailed paths only as
+// the visitor approaches a panel, including jumps through the directory.
+function drawPlate(target) {
+  if (target.id==='ridge') {
+    target.innerHTML=terrain(1200,300);
+  } else {
+    const i=Number(target.dataset.scene);
+    target.insertAdjacentHTML('afterbegin',scene(stations[i],i));
+  }
+  prepare.unobserve(target);
+  pending.delete(target);
+}
+const pending=new Set(all('.drawing,#ridge'));
+const prepare=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries) {
+    if(isIntersecting && pending.has(target)) drawPlate(target);
+  }
+},{rootMargin:'85% 0px'});
+pending.forEach(el=>prepare.observe(el));
+addEventListener('beforeprint',()=>pending.forEach(drawPlate));
+
+const observer=new IntersectionObserver(entries=>{
+  for (const entry of entries) {
+    entry.target.classList.toggle('present',entry.isIntersecting);
+    if(entry.isIntersecting) entry.target.classList.add('seen');
+  }
+});
+all('.station').forEach(p=>observer.observe(p));
+
+// Only the full posters have their own masthead. The compact list keeps
+// the normal guide navigation available.
+function syncBar() {
+  guideBar.inert=units.some(unit=>{
+    if(!unit.classList.contains('open')) return false;
+    const {top,bottom}=unit.getBoundingClientRect();
+    return top<61 && bottom>63;
+  });
+}
+addEventListener('resize',syncBar);
+addEventListener('scroll',syncBar,{passive:true});
+syncBar();
+
+const aliases={trek:'field',talks:'station-talks',hunt:'station-treasure-hunt',prom:'station-prom'};
+function reveal(id,initial=false) {
+  const target=document.getElementById(Object.hasOwn(aliases,id)?aliases[id]:id);
+  if(!target) return;
+  const unit=target.closest('.event-unit');
+  if(unit && !unit.classList.contains('open')) {
+    setOpen(unit,true);
+    updateControls();
+  }
+  target.scrollIntoView({behavior:initial?'instant':'auto'});
+}
+addEventListener('hashchange',()=>reveal(location.hash.slice(1)));
+document.addEventListener('click',e=>{
+  const anchor=e.target.closest('a[href^="#"]');
+  if(!anchor || !anchor.hash || anchor.hash!==location.hash) return;
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey) return;
+  e.preventDefault();
+  reveal(anchor.hash.slice(1));
+});
+if(location.hash) reveal(location.hash.slice(1),true);
