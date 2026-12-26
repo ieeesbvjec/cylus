@@ -1,8 +1,9 @@
+import { AppError } from '../errors.js';
 import { Router } from 'express';
 import { requireAdminRole } from '../middleware/admin-auth.js';
 
 export function createAdminRouter({
-  authorizeAdmin, reportingService, checkinService, confirmationEmailService,
+  enabled = () => true, authorizeAdmin, reportingService, checkinService, confirmationEmailService,
   manualReconciliationService, ticketEditService, ticketTransferService, manualTicketService,
 }) {
   const router = Router();
@@ -11,6 +12,8 @@ export function createAdminRouter({
     next();
   });
   router.use(authorizeAdmin);
+  const gate = key => (req, res, next) => enabled(key) ? next()
+    : next(new AppError('SERVICE_PAUSED', 'This operation is paused.', 503));
 
   router.get('/me', (request, response) => {
     const { name, email, role } = request.admin;
@@ -34,7 +37,7 @@ export function createAdminRouter({
   });
 
   if (manualTicketService) {
-    router.post('/manual-tickets', requireAdminRole, async (request, response, next) => {
+    router.post('/manual-tickets', requireAdminRole, gate('ISSUE_TICKETS'), async (request, response, next) => {
       try { response.status(201).json({ data: await manualTicketService.create(request.body, request.admin) }); }
       catch (error) { next(error); }
     });
@@ -56,7 +59,7 @@ export function createAdminRouter({
       try { response.json({ data: await ticketTransferService.detail(request.params.registrationId, request.admin) }); }
       catch (error) { next(error); }
     });
-    router.post('/transfer-ticket/:registrationId', requireAdminRole, async (request, response, next) => {
+    router.post('/transfer-ticket/:registrationId', requireAdminRole, gate('ISSUE_TICKETS'), async (request, response, next) => {
       try { response.json({ data: await ticketTransferService.apply(request.params.registrationId, request.body, request.admin) }); }
       catch (error) { next(error); }
     });
@@ -142,7 +145,7 @@ export function createAdminRouter({
   if (manualReconciliationService) {
     router.post(
       '/registrations/:registrationId/reconcile-payment',
-      requireAdminRole,
+      requireAdminRole, gate('PAYMENT_RECOVERY'),
       async (request, response, next) => {
         try {
           const data = await manualReconciliationService.reconcile(

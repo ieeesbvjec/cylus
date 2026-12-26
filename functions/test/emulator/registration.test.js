@@ -234,3 +234,15 @@ test('email, phone and matching personal details cannot authorize another creden
   }
   assert.deepEqual((await db.doc('registrations/' + first.registrationDocId).get()).data().recoveryTokenHashes, [tokenA]);
 });
+
+test('participant quotas survive middleware recreation and expire', async () => {
+  const { participantLimit } = await import('../../src/middleware/participant-limit.js');
+  let time = Date.now();
+  const attempt = () => participantLimit(db, () => time)({
+    ip: '127.0.0.1', baseUrl: '/api/registrations', get: () => tokenA,
+  }, {}, () => {});
+  for (let i = 0; i < 12; i++) await attempt();
+  await assert.rejects(attempt(), { code: 'RATE_LIMITED' });
+  time += 60001;
+  await attempt();
+});

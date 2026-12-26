@@ -4,6 +4,8 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { logger } from 'firebase-functions';
 import { db, auth } from './firebase.js';
+import { enabled } from './config/operations.js';
+import { participantLimit } from './middleware/participant-limit.js';
 import { createApp } from './app.js';
 import { createRegistrationService } from './services/registration.js';
 import { createExpirationService } from './services/expiration.js';
@@ -39,6 +41,7 @@ const razorpay = createRazorpayGateway({
 });
 const ticketService = createTicketService({
   db,
+  canIssue: () => enabled('ISSUE_TICKETS'),
   getSigningSecret: () => ticketSigningSecret.value(),
 });
 const confirmationEmailService = createConfirmationEmailService({
@@ -48,6 +51,7 @@ const confirmationEmailService = createConfirmationEmailService({
     getApiKey: () => emailApiKey.value(),
     getFrom: () => emailFrom.value(),
   }),
+  canDeliver: () => enabled('DELIVER_EMAIL'),
   getPublicBaseUrl: () => publicBaseUrl.value(),
   logger,
 });
@@ -62,7 +66,7 @@ const paymentService = createPaymentService({
 const checkoutService = createCheckoutService({
   db, createRegistration, expirationService, razorpay, paymentService, logger,
 });
-const webhookService = createWebhookService({
+const handleWebhook = createWebhookService({
   paymentService,
   getWebhookSecret: () => razorpayWebhookSecret.value(),
   logger,
@@ -75,6 +79,7 @@ const manualReconciliationService = createManualReconciliationService({
   logger,
 });
 const adminRouter = createAdminRouter({
+  enabled,
   authorizeAdmin: createAdminAuthorization({ auth, db }),
   reportingService: createAdminReportingService({ db }),
   checkinService: createCheckinService({ db, ticketService }),
@@ -98,7 +103,10 @@ export const api = onRequest(
       emailApiKey,
     ],
   },
-  createApp({ completionService: createCompletionService({ db }), checkoutService, paymentService, webhookService, ticketService, adminRouter, logger }),
+  createApp({
+    enabled, limit: participantLimit(db), completionService: createCompletionService({ db }),
+    checkoutService, paymentService, webhookService: { handleWebhook }, ticketService, adminRouter, logger,
+  }),
 );
 
 export const expireReservations = onSchedule(

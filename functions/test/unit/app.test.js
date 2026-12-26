@@ -140,6 +140,14 @@ test('webhook route rejects an invalid signature', async () => {
   assert.equal(response.body.error.code, 'WEBHOOK_SIGNATURE_INVALID');
 });
 
+test('paused webhook returns a retryable failure and closed registration leaves verification available', async () => {
+  const app = createApp({ enabled: key => !['NEW_REGISTRATIONS', 'PAYMENT_WEBHOOKS'].includes(key),
+    logger: { error() {} }, paymentService: { verifyFromFrontend: async () => ({ paymentStatus: 'PAID' }) } });
+  assert.equal((await request(app).post('/api/webhooks/razorpay')).status, 503);
+  assert.equal((await request(app).post('/api/registrations')).status, 409);
+  assert.equal((await request(app).post('/api/payments/verify').set('X-Registration-Token', token).send({})).status, 200);
+});
+
 test('deployment guard fails closed on missing, inherited and mismatched targets', async () => {
   const { spawnSync } = await import('node:child_process');
   const guard = (project, expected) => spawnSync(process.execPath, ['scripts/check-project.js'], {

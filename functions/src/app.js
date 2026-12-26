@@ -23,9 +23,16 @@ function ticketViewTokenFromBody(body) {
   return body.ticketViewToken;
 }
 
-export function createApp({ checkoutService, paymentService, webhookService, ticketService, completionService, adminRouter, logger = console }) {
+export function createApp({ checkoutService, paymentService, webhookService, ticketService, completionService, adminRouter, limit, enabled = () => true, logger = console }) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  const gate = key => (req, res, next) => {
+    if (enabled(key)) return next();
+    next(key === 'NEW_REGISTRATIONS'
+      ? new AppError('REGISTRATION_CLOSED', 'Registration is currently closed.', 409)
+      : new AppError('SERVICE_PAUSED', 'This operation is paused.', 503));
+  };
   app.use((request, response, next) => {
     response.set('Cache-Control', 'no-store');
     next();
@@ -34,6 +41,7 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
   // Razorpay signs the exact request bytes. Register this before the JSON parser.
   app.post(
     '/api/webhooks/razorpay',
+    gate('PAYMENT_WEBHOOKS'),
     express.raw({ type: 'application/json', limit: '256kb' }),
     async (request, response, next) => {
       try {
@@ -51,7 +59,8 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
 
   app.use(express.json({ limit: '16kb', strict: true }));
 
-  if (adminRouter) app.use('/api/admin', adminRouter);
+  if (adminRouter) app.use('/api/admin', gate('STAFF_ACCESS'), adminRouter);
+  if (limit) app.use(['/api/registrations', '/api/payments/verify', '/api/tickets/view'], limit);
 
   app.post('/api/complete-registration', async (request, response) => {
     try {
@@ -71,7 +80,7 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
     }
   });
 
-  app.post('/api/registrations', async (request, response, next) => {
+  app.post('/api/registrations', gate('NEW_REGISTRATIONS'), gate('EXISTING_CHECKOUT'), async (request, response, next) => {
     try {
       const data = await checkoutService.start(request.body, registrationTokenHash(request));
       response.status(201).json({ data });
@@ -80,7 +89,7 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
     }
   });
 
-  app.post('/api/registrations/retry', async (request, response, next) => {
+  app.post('/api/registrations/retry', gate('EXISTING_CHECKOUT'), async (request, response, next) => {
     try {
       const data = await checkoutService.retry(
         registrationIdFromBody(request.body),
@@ -98,6 +107,7 @@ export function createApp({ checkoutService, paymentService, webhookService, tic
         typeof request.body?.registrationId === 'string' ? request.body.registrationId : null,
         registrationTokenHash(request),
       );
+      if (!enabled('EXISTING_CHECKOUT')) delete data.checkout;
       response.status(200).json({ data });
     } catch (error) {
       next(error);
