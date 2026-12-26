@@ -217,6 +217,7 @@ function eventInfo(s,i) {
     <div class="info-title"><span>${number(i)} / ${s.theme}</span><strong>${s.name}</strong></div>
     <div class="info-description">
       <p>${s.description}</p>
+      ${s.id === 'hackathon' ? '<p class="hack-partner"><span class="iedc-logo" aria-hidden="true"></span><span>In collaboration with <strong>IEDC VJEC</strong></span></p>' : ''}
       ${extra?`<p>${extra}</p>`:''}
       <div class="info-links">
         <a href="#${destination}">${caption} ↗</a>
